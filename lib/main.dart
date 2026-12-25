@@ -1,0 +1,77 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app/theme.dart';
+import 'core/api_error.dart';
+import 'core/widgets.dart';
+import 'features/auth/auth_controller.dart';
+import 'features/auth/login_screen.dart';
+import 'features/day/today_screen.dart';
+
+void main() {
+  // Xatoda o'zi qayta urinmaydi: odam "Qayta urinish" ni bosadi
+  runApp(ProviderScope(retry: (_, _) => null, child: const CalorieApp()));
+}
+
+class CalorieApp extends StatelessWidget {
+  const CalorieApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Kaloriya AI',
+    debugShowCheckedModeBanner: false,
+    theme: appTheme(Brightness.light),
+    darkTheme: appTheme(Brightness.dark),
+    home: const _Home(),
+  );
+}
+
+/// Seans holatiga qarab: yuklanish, kirish yoki bosh sahifa.
+class _Home extends ConsumerWidget {
+  const _Home();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      switch (ref.watch(authProvider)) {
+        AsyncValue(isLoading: true) => const AppBackground(
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        AsyncError(:final error) => _StartError(error),
+        AsyncValue(value: final me?) => TodayScreen(me: me),
+        _ => const LoginScreen(),
+      };
+}
+
+/// Ilova ochilganda server javob bermadi. Seans saqlangan, qayta kirish shart emas.
+class _StartError extends ConsumerWidget {
+  const _StartError(this.error);
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppBackground(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              ErrorText(errorMessage(error)),
+              PrimaryButton(
+                label: 'Qayta urinish',
+                onPressed: () => ref.invalidate(authProvider),
+              ),
+              TextButton(
+                onPressed: () => ref.read(authProvider.notifier).logout(),
+                child: const Text('Boshqa hisob bilan kirish'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
