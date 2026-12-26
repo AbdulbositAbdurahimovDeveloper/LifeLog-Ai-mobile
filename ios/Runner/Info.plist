@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Ovqatni rasmga olib, kaloriyasini hisoblash uchun.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Galereyadagi ovqat rasmini tanlash uchun.</string>
 </dict>
 </plist>

@@ -1,18 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
-
-const _mealTypes = {
-  'BREAKFAST': 'Nonushta',
-  'LUNCH': 'Tushlik',
-  'DINNER': 'Kechki ovqat',
-  'SNACK': 'Gazak',
-};
+import '../../core/data.dart';
+import '../meals/meal.dart';
 
 class MealRow {
   MealRow.fromJson(Map<String, dynamic> j)
     : id = j['mealId'],
-      type = _mealTypes[j['type']] ?? 'Ovqat',
+      type = mealTypeLabel(j['type']),
       kcal = j['kcal'],
       title = j['title'];
 
@@ -42,6 +37,26 @@ class DaySummary {
 }
 
 final todayProvider = FutureProvider.autoDispose<DaySummary>((ref) async {
+  ref.watch(revisionProvider);
   final data = await ref.watch(apiClientProvider).get('/days/today');
   return DaySummary.fromJson(data['summary']);
 });
+
+final dayProvider = FutureProvider.autoDispose.family<DaySummary, String>((
+  ref,
+  date,
+) async {
+  ref.watch(revisionProvider);
+  final data = await ref.watch(apiClientProvider).get('/days/$date');
+  return DaySummary.fromJson(data['summary']);
+});
+
+/// Yetti kun, [end] bilan tugaydi (`null`: bugun bilan).
+final weekProvider = FutureProvider.autoDispose
+    .family<List<DaySummary>, String?>((ref, end) async {
+      ref.watch(revisionProvider);
+      final path = end == null ? '/days/week' : '/days/week?end=$end';
+      final data = await ref.watch(apiClientProvider).get(path);
+      return [for (final d in data as List) DaySummary.fromJson(d)]
+        ..sort((a, b) => a.date.compareTo(b.date));
+    });

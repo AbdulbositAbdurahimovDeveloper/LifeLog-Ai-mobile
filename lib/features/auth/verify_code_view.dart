@@ -148,7 +148,7 @@ class _VerifyCodeViewState extends ConsumerState<VerifyCodeView> {
           textAlign: TextAlign.center,
           style: context.text.bodyLarge,
         ),
-        _CodeField(
+        CodeField(
           controller: _code,
           focus: _focus,
           length: _length,
@@ -183,8 +183,9 @@ class _VerifyCodeViewState extends ConsumerState<VerifyCodeView> {
 
 /// Ko'rinishda 6 katak, aslida bitta maydon: xatdan nusxa qo'yish va klaviatura
 /// taklif qilgan kod o'zi ishlaydi.
-class _CodeField extends StatelessWidget {
-  const _CodeField({
+class CodeField extends StatelessWidget {
+  const CodeField({
+    super.key,
     required this.controller,
     required this.focus,
     required this.length,

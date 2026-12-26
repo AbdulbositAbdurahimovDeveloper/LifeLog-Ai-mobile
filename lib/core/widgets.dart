@@ -65,7 +65,8 @@ class GlassCard extends StatelessWidget {
           ),
         ],
       ),
-      child: child,
+      // Bosish effekti kartochka foni ostida qolib ketmasin
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

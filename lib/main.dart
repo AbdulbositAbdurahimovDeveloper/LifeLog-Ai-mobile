@@ -2,28 +2,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/theme.dart';
+import 'app/theme_mode.dart';
 import 'core/api_error.dart';
 import 'core/widgets.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/login_screen.dart';
-import 'features/day/today_screen.dart';
+import 'features/home/home_shell.dart';
 
 void main() {
   // Xatoda o'zi qayta urinmaydi: odam "Qayta urinish" ni bosadi
   runApp(ProviderScope(retry: (_, _) => null, child: const CalorieApp()));
 }
 
-class CalorieApp extends StatelessWidget {
+class CalorieApp extends ConsumerStatefulWidget {
   const CalorieApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Kaloriya AI',
-    debugShowCheckedModeBanner: false,
-    theme: appTheme(Brightness.light),
-    darkTheme: appTheme(Brightness.dark),
-    home: const _Home(),
-  );
+  ConsumerState<CalorieApp> createState() => _CalorieAppState();
+}
+
+class _CalorieAppState extends ConsumerState<CalorieApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    // Seans tugasa ochiq turgan sahifa va varaqlar kirish ekranini to'smasin
+    ref.listen(authProvider, (previous, next) {
+      if (previous?.value != null && next.value == null) {
+        _navigator.currentState?.popUntil((route) => route.isFirst);
+      }
+    });
+    return MaterialApp(
+      navigatorKey: _navigator,
+      title: 'Kaloriya AI',
+      debugShowCheckedModeBanner: false,
+      theme: appTheme(Brightness.light),
+      darkTheme: appTheme(Brightness.dark),
+      themeMode: ref.watch(themeModeProvider),
+      home: const _Home(),
+    );
+  }
 }
 
 /// Seans holatiga qarab: yuklanish, kirish yoki bosh sahifa.
@@ -37,7 +55,7 @@ class _Home extends ConsumerWidget {
           child: Center(child: CircularProgressIndicator()),
         ),
         AsyncError(:final error) => _StartError(error),
-        AsyncValue(value: final me?) => TodayScreen(me: me),
+        AsyncValue(value: _?) => const HomeShell(),
         _ => const LoginScreen(),
       };
 }

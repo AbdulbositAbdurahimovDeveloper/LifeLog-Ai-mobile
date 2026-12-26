@@ -6,14 +6,24 @@ import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 
 class Me {
-  const Me({required this.id, this.firstName, this.email});
-
   Me.fromJson(Map<String, dynamic> j)
-    : this(id: j['id'], firstName: j['firstName'], email: j['email']);
+    : id = j['id'],
+      role = j['role'] ?? 'USER',
+      firstName = j['firstName'],
+      email = j['email'],
+      plan = j['plan'],
+      telegramLinked = j['telegramLinked'] ?? false,
+      googleLinked = j['googleLinked'] ?? false;
 
   final int id;
+  final String role;
   final String? firstName;
   final String? email;
+  final String? plan;
+  final bool telegramLinked;
+  final bool googleLinked;
+
+  bool get isAdmin => role == 'ADMIN';
 }
 
 /// Kirgan odam yoki `null` (kirish ekrani ko'rsatiladi).
@@ -63,6 +73,15 @@ class AuthController extends AsyncNotifier<Me?> {
     json: {'email': email},
     auth: false,
   );
+
+  /// Ulangan hisoblar o'zgargandan keyin.
+  Future<void> reload() async => state = AsyncData(await _loadMe());
+
+  /// Server hamma seansni yopgan (parol almashdi, "hamma joydan chiqish").
+  Future<void> forget() async {
+    await ref.read(tokenStoreProvider).clear();
+    state = const AsyncData(null);
+  }
 
   Future<void> logout() async {
     final store = ref.read(tokenStoreProvider);

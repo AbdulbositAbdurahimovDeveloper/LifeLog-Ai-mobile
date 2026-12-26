@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -39,25 +40,52 @@ class ApiClient {
   Future<dynamic> get(String path) => _authorized('GET', path);
 
   /// [auth] false: token yuborilmaydi va 401 da yangilanmaydi (kirish so'rovlari).
-  Future<dynamic> post(String path, {Object? json, bool auth = true}) => auth
-      ? _authorized('POST', path, json: json)
-      : _send('POST', path, json: json);
+  /// [slow]: AI javobi kutiladigan so'rovlar.
+  Future<dynamic> post(
+    String path, {
+    Object? json,
+    bool auth = true,
+    bool slow = false,
+  }) => auth
+      ? _authorized('POST', path, body: () => json, slow: slow)
+      : _send('POST', path, body: json);
+
+  Future<dynamic> patch(String path, Object json) =>
+      _authorized('PATCH', path, body: () => json, slow: true);
+
+  Future<dynamic> put(String path, Object json) =>
+      _authorized('PUT', path, body: () => json);
+
+  Future<dynamic> delete(String path) => _authorized('DELETE', path);
+
+  /// Rasm yuklash. [form] funksiya: `FormData` faqat bir marta yuboriladi,
+  /// token yangilangach qayta qurish kerak.
+  Future<dynamic> upload(String path, Future<FormData> Function() form) =>
+      _authorized('POST', path, body: form, slow: true);
 
   Future<dynamic> _authorized(
     String method,
     String path, {
-    Object? json,
+    FutureOr<Object?> Function()? body,
+    bool slow = false,
   }) async {
     if (_tokens.access == null) await _refresh();
     final used = _tokens.access;
+    Future<dynamic> send() async => _send(
+      method,
+      path,
+      body: await body?.call(),
+      access: _tokens.access,
+      slow: slow,
+    );
     try {
-      return await _send(method, path, json: json, access: used);
+      return await send();
     } on ApiError catch (e) {
       // INVALID_CREDENTIALS: joriy parol noto'g'ri, seans joyida
       if (e.status != 401 || e.code == 'INVALID_CREDENTIALS') rethrow;
       // Shu orada boshqa so'rov tokenni yangilagan bo'lsa, yana yangilash kerak emas
       if (_tokens.access == used) await _refresh();
-      return _send(method, path, json: json, access: _tokens.access);
+      return send();
     }
   }
 
@@ -72,7 +100,7 @@ class ApiClient {
       final data = await _send(
         'POST',
         '/auth/refresh',
-        json: {'refreshToken': token},
+        body: {'refreshToken': token},
       );
       // Javob kelguncha odam chiqib ketgan bo'lsa, tokenni qayta yozmaymiz
       if (await _tokens.readRefresh() != token) {
@@ -93,16 +121,20 @@ class ApiClient {
   Future<dynamic> _send(
     String method,
     String path, {
-    Object? json,
+    Object? body,
     String? access,
+    bool slow = false,
   }) async {
     final Response<String> res;
     try {
       res = await _dio.request<String>(
         path,
-        data: json,
+        data: body,
         options: Options(
           method: method,
+          // AI tahlili va rasm yuklash sekin tarmoqda uzoq davom etadi
+          sendTimeout: body is FormData ? const Duration(seconds: 120) : null,
+          receiveTimeout: slow ? const Duration(seconds: 150) : null,
           headers: {if (access != null) 'Authorization': 'Bearer $access'},
         ),
       );
@@ -111,11 +143,11 @@ class ApiClient {
     }
 
     final status = res.statusCode ?? 0;
-    final body = _decode(res.data);
-    if (status >= 200 && status < 300 && body?['success'] == true) {
-      return body!['data'];
+    final reply = _decode(res.data);
+    if (status >= 200 && status < 300 && reply?['success'] == true) {
+      return reply!['data'];
     }
-    final error = body?['error'];
+    final error = reply?['error'];
     if (error is! Map) throw ApiError(status, 'INTERNAL_ERROR');
     throw ApiError(
       status,

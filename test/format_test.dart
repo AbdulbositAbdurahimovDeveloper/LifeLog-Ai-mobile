@@ -10,4 +10,10 @@ void main() {
     expect(formatDate(DateTime.parse('2026-12-17')), '17 dekabr, Pay');
     expect(formatClock(const Duration(seconds: 65)), '1:05');
   });
+
+  test("birdan kichik manfiy son minusini yo'qotmaydi", () {
+    expect(formatSigned(-0.5), '-0,5');
+    expect(formatSigned(0.5), '+0,5');
+    expect(formatSigned(-0.01), '0');
+  });
 }

@@ -1,19 +1,80 @@
 import 'package:calorie/core/api_client.dart';
 import 'package:calorie/core/token_store.dart';
 import 'package:calorie/main.dart';
+import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_backend.dart';
+import 'fake_camera.dart';
 
 const _me = {
   'id': 1,
   'role': 'USER',
   'firstName': 'Ali',
   'email': 'ali@example.com',
+  'plan': 'FREE',
+};
+
+const _profile = {
+  'sex': 'MALE',
+  'age': 25,
+  'heightCm': 175,
+  'weightKg': 80,
+  'activity': 'MODERATE',
+  'goal': 'LOSE',
+  'dailyTargetKcal': 2200,
+  'targetManual': false,
+  'belowFloor': false,
+  'onboardingCompleted': true,
+  'timezone': 'Asia/Tashkent',
+  'reminderEnabled': true,
+  'reminderTime': '20:30:00',
+};
+
+List<Object?> _week() => [
+  for (var d = 11; d <= 17; d++)
+    (_day(kcal: d * 100)['summary'] as Map)..['date'] = '2026-12-$d',
+];
+
+Map<String, Object?> _meal({
+  int id = 7,
+  bool question = false,
+  String status = 'DRAFT',
+}) => {
+  'id': id,
+  'status': status,
+  'mealType': 'LUNCH',
+  'inputType': 'TEXT',
+  'items': [
+    {'position': 0, 'name': 'Palov', 'grams': 200, 'kcal': 400},
+  ],
+  'totals': {'kcal': 400, 'protein': 10, 'fat': 12, 'carbs': 55},
+  'currentQuestion': question
+      ? {
+          'key': 3,
+          'itemIndex': 0,
+          'type': 'GRAMS',
+          'text': 'Qancha yedingiz?',
+          'options': ['200', '300'],
+          'optionLabels': ['Kichik likop · 200 g', 'Katta likop · 300 g'],
+        }
+      : null,
+};
+
+const _user = {
+  'id': 2,
+  'firstName': 'Vali',
+  'email': 'vali@example.com',
+  'role': 'USER',
+  'plan': 'FREE',
+  'telegramId': null,
+  'createdAt': '2026-12-01T10:00:00Z',
+  'blocked': false,
 };
 
 Map<String, Object?> _day({
@@ -41,11 +102,44 @@ Map<String, Object?> _day({
 void main() {
   late FakeBackend backend;
 
-  Future<ResponseBody> healthy(RequestOptions r) async => switch (r.path) {
+  setUp(() {
+    // Telefon vaqt mintaqasi (platforma kanali)
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('flutter_timezone'),
+          (_) async => 'Asia/Tashkent',
+        );
+  });
+
+  Future<ResponseBody> healthy(RequestOptions r) async => switch (r.path
+      .split('?')
+      .first) {
     '/auth/login' || '/auth/verify-email' || '/auth/refresh' => ok(tokens(1)),
     '/auth/register' => ok({'verificationRequired': true, 'expiresIn': 300}),
     '/me' => ok(_me),
+    '/me/profile' => ok(_profile),
+    '/me/limits' => ok({'dailyTokenLimit': 1000, 'usedToday': 250}),
     '/days/today' => ok(_day()),
+    '/days/week' => ok(_week()),
+    '/weight' when r.method == 'GET' => ok([
+      {'date': '2026-12-10', 'kg': 81},
+      {'date': '2026-12-17', 'kg': 80},
+    ]),
+    '/weight' => ok({'current': 80.1, 'newTarget': 2190}),
+    '/meals' => ok([_meal(question: true)]),
+    '/meals/7/answers' => ok(_meal()),
+    '/meals/1' => ok(_meal(id: 1, status: 'SAVED')),
+    '/meals/1/items/0' => ok(_meal(id: 1, status: 'SAVED')),
+    '/meals/1/photos' => ok(<Object>[]),
+    '/admin/users' => ok({
+      'content': [_user],
+      'page': 0,
+      'totalPages': 1,
+      'totalElements': 1,
+    }),
+    '/admin/users/2' => ok(_user),
+    '/admin/users/2/audit' ||
+    '/admin/audit' => ok({'content': <Object>[], 'page': 0, 'totalPages': 0}),
     _ => ok(null),
   };
 
@@ -62,6 +156,12 @@ void main() {
       if (signedIn) 'refreshToken': 'refresh0',
     });
     backend = FakeBackend(handler ?? healthy);
+    // Baland ekran: ro'yxatdagi hamma narsa quriladi
+    if (tester.view.devicePixelRatio != 1) {
+      tester.view.physicalSize = const Size(500, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -105,6 +205,7 @@ void main() {
     expect(find.text('Osh'), findsOneWidget);
     expect(find.text('Gazak'), findsOneWidget);
     expect(find.text('400 kcal'), findsOneWidget);
+    expect(find.text('Yana 950 kcal mumkin'), findsOneWidget);
   });
 
   testWidgets("noto'g'ri maydonlar serverga yuborilmaydi", (tester) async {
@@ -204,12 +305,17 @@ void main() {
 
   testWidgets("saqlangan seans: qayta kirish so'ralmaydi", (tester) async {
     await start(tester, signedIn: true);
-    expect(find.text('Bugun'), findsOneWidget);
-    expect(backend.requests.map((r) => r.path), [
-      '/auth/refresh',
-      '/me',
-      '/days/today',
-    ]);
+    expect(find.text('Salom, Ali'), findsOneWidget);
+    expect(
+      backend.requests.map((r) => r.path),
+      unorderedEquals([
+        '/auth/refresh',
+        '/me',
+        '/me/profile',
+        '/days/today',
+        '/days/week',
+      ]),
+    );
   });
 
   testWidgets(
@@ -232,7 +338,7 @@ void main() {
     backend.handler = withOverrides({
       '/days/today': () => failure(500, 'INTERNAL_ERROR'),
     });
-    await tester.fling(find.text('Bugun'), const Offset(0, 400), 1000);
+    await tester.fling(find.text('Salom, Ali'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     expect(find.textContaining('Serverda xatolik'), findsOneWidget);
     expect(find.text('Osh'), findsOneWidget);
@@ -257,14 +363,24 @@ void main() {
         '/days/today': () => ok(_day(kcal: 0, target: null, meals: false)),
       }),
     );
-    expect(find.textContaining('Kunlik norma hisoblanmagan'), findsOneWidget);
+    expect(
+      find.textContaining('Kunlik norma hali hisoblanmagan'),
+      findsOneWidget,
+    );
     expect(find.textContaining("Bugun hali ovqat yo'q"), findsOneWidget);
   });
 
   testWidgets('chiqish: token serverda ham bekor qilinadi', (tester) async {
     await start(tester, signedIn: true);
-    await tap(tester, find.byTooltip('Chiqish'));
-    await tap(tester, find.widgetWithText(TextButton, 'Chiqish'));
+    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Chiqish'));
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Chiqish'),
+      ),
+    );
     expect(button('Kirish'), findsOneWidget);
     expect(await TokenStore().readRefresh(), isNull);
     final logout = backend.requests.firstWhere((r) => r.path == '/auth/logout');
@@ -276,7 +392,7 @@ void main() {
   ) async {
     await start(tester, signedIn: true);
     backend.handler = (_) async => failure(401, 'UNAUTHORIZED');
-    await tester.fling(find.text('Bugun'), const Offset(0, 400), 1000);
+    await tester.fling(find.text('Salom, Ali'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     expect(button('Kirish'), findsOneWidget);
   });
@@ -292,6 +408,294 @@ void main() {
     await start(tester);
     await fillLogin(tester);
     await tap(tester, button('Kirish'));
-    expect(find.text('Bugun'), findsOneWidget);
+    expect(find.text('Salom, Ali'), findsOneWidget);
+    for (final tab in ['Tarix', 'Vazn', 'Profil']) {
+      await tester.tap(find.text(tab).last);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byTooltip("Ovqat qo'shish"));
+    await tester.pumpAndSettle();
+    expect(find.text('Kamera'), findsOneWidget);
+  });
+
+  testWidgets("matn bilan ovqat qo'shish: savol, tekshirish, Yedim", (
+    tester,
+  ) async {
+    await start(tester, signedIn: true);
+    await tap(tester, find.byTooltip("Ovqat qo'shish"));
+    await tap(tester, find.text('Yozish'));
+    await tester.enterText(field('Ovqat matni'), 'palov');
+    await tester.pumpAndSettle();
+    await tap(tester, button('Tahlil qilish'));
+    expect(find.text('Qancha yedingiz?'), findsOneWidget);
+
+    await tap(tester, find.text('Katta likop · 300 g'));
+    final answer = backend.requests.firstWhere(
+      (r) => r.path == '/meals/7/answers',
+    );
+    expect(answer.data, {'questionKey': 3, 'optionIndex': 1});
+    expect(find.text('Tekshiring'), findsOneWidget);
+
+    await tap(tester, button('Yedim'));
+    expect(backend.count('/meals/7/confirm'), 1);
+    expect(find.text('Saqlandi'), findsOneWidget);
+    expect(find.text('Salom, Ali'), findsOneWidget);
+    // Tasdiqlangach kun qayta yuklanadi
+    expect(backend.count('/days/today'), 2);
+  });
+
+  testWidgets("saqlangan ovqatda grammni o'zgartirish", (tester) async {
+    await start(tester, signedIn: true);
+    await tap(tester, find.text('Osh'));
+    await tap(tester, find.text('Palov'));
+    await tester.enterText(field('Gramm'), '150');
+    await tap(tester, button('Saqlash'));
+    final patch = backend.requests.firstWhere((r) => r.method == 'PATCH');
+    expect(patch.path, '/meals/1/items/0');
+    expect(patch.data, {'grams': 150});
+  });
+
+  testWidgets("tarix: oldingi hafta so'raladi", (tester) async {
+    await start(tester, signedIn: true);
+    await tap(tester, find.text('Tarix'));
+    expect(find.text("Kunlik o'rtacha 1\u00A0400 kcal"), findsOneWidget);
+    await tap(tester, find.byTooltip('Oldingi hafta'));
+    expect(backend.count('/days/week?end=2026-12-10'), 1);
+  });
+
+  testWidgets("vazn: oxirgisi tayyor turadi, bir bosishda yoziladi", (
+    tester,
+  ) async {
+    await start(tester, signedIn: true);
+    await tap(tester, find.text('Vazn'));
+    await tap(tester, find.byTooltip("Bugungi vazn (kg): ko'paytirish"));
+    await tap(tester, button('Saqlash'));
+    final post = backend.requests.firstWhere(
+      (r) => r.path == '/weight' && r.method == 'POST',
+    );
+    expect(post.data, {'kg': 80.1});
+    expect(find.text('Saqlandi. Yangi norma: 2\u00A0190 kcal'), findsOneWidget);
+  });
+
+  testWidgets("profil: bitta ko'rsatkich alohida o'zgaradi", (tester) async {
+    await start(tester, signedIn: true);
+    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Maqsad'));
+    await tap(tester, find.text('Saqlash'));
+    final patch = backend.requests.firstWhere((r) => r.method == 'PATCH');
+    expect(patch.data, {'goal': 'MAINTAIN'});
+  });
+
+  testWidgets("vazn profilda o'zgarsa: yangi o'lchovmi so'raladi", (
+    tester,
+  ) async {
+    await start(tester, signedIn: true);
+    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('80 kg'));
+    await tester.enterText(field('Vazn'), '79,5');
+    await tap(tester, find.text('Xato yozgan edim'));
+    await tap(tester, button('Saqlash'));
+    final patch = backend.requests.firstWhere((r) => r.method == 'PATCH');
+    expect(patch.data, {'weightKg': 79.5, 'weightIsNew': false});
+  });
+
+  testWidgets("birinchi kirish: so'rovnoma norma bilan tugaydi", (
+    tester,
+  ) async {
+    await start(
+      tester,
+      signedIn: true,
+      handler: (r) async => r.path == '/me/profile' && r.method == 'GET'
+          ? ok({'onboardingCompleted': false})
+          : r.path == '/me/profile'
+          ? ok(_profile)
+          : await healthy(r),
+    );
+    expect(find.text('Jinsingiz?'), findsOneWidget);
+    await tap(tester, find.text('Erkak'));
+    for (final (label, value) in [
+      ('yosh', '25'),
+      ('sm', '175'),
+      ('kg', '80'),
+    ]) {
+      await tester.enterText(field(label), value);
+      await tap(tester, button('Davom etish'));
+    }
+    await tap(tester, find.text("O'rtacha"));
+    await tap(tester, find.text('Vazn tashlash'));
+    final patch = backend.requests.firstWhere((r) => r.method == 'PATCH');
+    expect(patch.data, {
+      'sex': 'MALE',
+      'age': 25,
+      'heightCm': 175,
+      'weightKg': 80,
+      'activity': 'MODERATE',
+      'goal': 'LOSE',
+      'timezone': 'Asia/Tashkent',
+    });
+    expect(find.text('Kunlik normangiz: 2\u00A0200 kcal'), findsOneWidget);
+  });
+
+  testWidgets('"+" menyusi telefonning pastki tugmalari ostida qolmaydi', (
+    tester,
+  ) async {
+    await start(tester, signedIn: true);
+    // Uch tugmali navigatsiya paneli
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    await tap(tester, find.byTooltip("Ovqat qo'shish"));
+
+    final content = find
+        .descendant(of: find.byType(BottomSheet), matching: find.byType(Column))
+        .first;
+    expect(tester.getBottomLeft(content).dy, lessThanOrEqualTo(2400 - 48));
+  });
+
+  Future<void> openCamera(WidgetTester tester, FakeCamera camera) async {
+    CameraPlatform.instance = camera;
+    await start(tester, signedIn: true);
+    await tap(tester, find.byTooltip("Ovqat qo'shish"));
+    await tap(tester, find.text('Kamera'));
+  }
+
+  testWidgets('kamera ilova ichida ochiladi, rasm tahlilga tayyor turadi', (
+    tester,
+  ) async {
+    final camera = FakeCamera();
+    await openCamera(tester, camera);
+    expect(camera.opened, 1);
+
+    await tap(tester, find.byTooltip('Rasmga olish'));
+    expect(find.byTooltip('Rasmni olib tashlash'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(button('Tahlil qilish')).enabled,
+      isTrue,
+    );
+    expect(camera.closed, 1);
+  });
+
+  testWidgets('kamera: ilova yashirilsa bo\'shatiladi, qaytganda ochiladi', (
+    tester,
+  ) async {
+    final camera = FakeCamera();
+    await openCamera(tester, camera);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(camera.closed, 1);
+
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(camera.opened, 2);
+    expect(find.byTooltip('Rasmga olish'), findsOneWidget);
+  });
+
+  testWidgets('kameraga ruxsat berilmasa nima qilish aytiladi', (tester) async {
+    await openCamera(tester, FakeCamera(denied: true));
+    expect(find.textContaining('kamera ruxsatini yoqing'), findsOneWidget);
+    expect(find.byTooltip('Rasmga olish'), findsNothing);
+
+    await tap(tester, find.byTooltip('Yopish'));
+    expect(find.text('Salom, Ali'), findsOneWidget);
+  });
+
+  Future<void> tapProfileTwice(WidgetTester tester, Duration gap) async {
+    // Oxirgi "Profil" matni pastki paneldagisi
+    await tester.tap(find.text('Profil').last);
+    await tester.pump(gap);
+    await tester.tap(find.text('Profil').last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('admin: Profil ikki marta bosilsa admin panel ochiladi', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      signedIn: true,
+      handler: withOverrides({
+        '/me': () => ok({..._me, 'role': 'ADMIN'}),
+      }),
+    );
+
+    await tapProfileTwice(tester, const Duration(milliseconds: 600));
+    expect(find.text('Foydalanuvchilar'), findsNothing);
+
+    await tapProfileTwice(tester, const Duration(milliseconds: 100));
+    expect(find.text('Foydalanuvchilar'), findsOneWidget);
+
+    // Orqaga qaytgach bitta bosish panelni qayta ochmaydi
+    await tap(tester, find.byTooltip('Orqaga'));
+    await tap(tester, find.text('Profil').last);
+    expect(find.text('Foydalanuvchilar'), findsNothing);
+  });
+
+  testWidgets('oddiy foydalanuvchi: ikki marta bosish hech narsa ochmaydi', (
+    tester,
+  ) async {
+    await start(tester, signedIn: true);
+    await tapProfileTwice(tester, const Duration(milliseconds: 100));
+    expect(find.text('Foydalanuvchilar'), findsNothing);
+    expect(backend.requests.where((r) => r.path.startsWith('/admin')), isEmpty);
+  });
+
+  testWidgets('admin: foydalanuvchini bloklash va id bilan o\'chirish', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      signedIn: true,
+      handler: withOverrides({
+        '/me': () => ok({..._me, 'role': 'ADMIN'}),
+      }),
+    );
+    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Admin panel'));
+    await tap(tester, find.text('Vali'));
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Bloklash'));
+    await tester.enterText(field('Sababi'), 'spam');
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Bloklash').last);
+    final block = backend.requests.firstWhere((r) => r.method == 'PUT');
+    expect(block.path, '/admin/users/2/block');
+    expect(block.data, {'blocked': true, 'reason': 'spam'});
+
+    await tap(tester, find.text("Foydalanuvchini o'chirish"));
+    final confirm = find.widgetWithText(OutlinedButton, "Butunlay o'chirish");
+    expect(tester.widget<OutlinedButton>(confirm).enabled, isFalse);
+    await tester.enterText(field('Id'), '2');
+    await tester.pumpAndSettle();
+    await tap(tester, confirm);
+    final delete = backend.requests.firstWhere((r) => r.method == 'DELETE');
+    expect(delete.path, '/admin/users/2?confirm=2');
+    expect(find.text('Foydalanuvchilar'), findsOneWidget);
+  });
+
+  testWidgets('parol almashgach kirish ekrani ochiladi', (tester) async {
+    await start(tester, signedIn: true);
+    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Xavfsizlik'));
+    await tester.enterText(field('Joriy parol'), 'password123');
+    await tester.enterText(field('Yangi parol'), 'password456');
+    await tap(tester, button('Parolni almashtirish'));
+    final post = backend.requests.firstWhere((r) => r.path == '/me/password');
+    expect(post.data, {
+      'currentPassword': 'password123',
+      'newPassword': 'password456',
+    });
+    expect(button('Kirish'), findsOneWidget);
+    expect(await TokenStore().readRefresh(), isNull);
   });
 }

@@ -24,3 +24,48 @@ String formatDate(DateTime d) =>
 /// 65 soniya -> "1:05"
 String formatClock(Duration d) =>
     '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+String _decimal(num n, [int digits = 1]) {
+  final parts = n.abs().toStringAsFixed(digits).split('.');
+  final whole = formatKcal(int.parse(parts[0]));
+  final rest = parts.length > 1
+      ? parts[1].replaceFirst(RegExp(r'0+$'), '')
+      : '';
+  final text = rest.isEmpty ? whole : '$whole,$rest';
+  // -0,5 da butun qism "0": minus alohida qo'yiladi
+  return n < 0 && text != '0' ? '-$text' : text;
+}
+
+String formatNumber(num n) => _decimal(n);
+
+String formatKg(num n) => '${_decimal(n)} kg';
+
+String formatSigned(num n) => '${n > 0 ? '+' : ''}${_decimal(n)}';
+
+/// "2026-12-17" (server va so'rovlar uchun).
+String isoDate(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// "17 dekabr"
+String formatDayMonth(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+
+/// Server vaqti (UTC) telefon vaqtida: "17 dekabr 21:10".
+String formatDateTime(String? iso) {
+  final d = DateTime.tryParse(iso ?? '')?.toLocal();
+  if (d == null) return '—';
+  final hh = d.hour.toString().padLeft(2, '0');
+  final mm = d.minute.toString().padLeft(2, '0');
+  return '${d.day} ${_months[d.month - 1]} $hh:$mm';
+}
+
+String weekdayShort(DateTime d) => _weekdays[d.weekday - 1];
+
+/// Kichik summalar ($0.0023) yo'qolib ketmasin.
+String formatUsd(num? n) {
+  if (n == null) return '—';
+  return '\$${n.toStringAsFixed(n != 0 && n.abs() < .1 ? 4 : 2)}';
+}
+
+/// "79,5" va "79.5" ikkalasi ham qabul qilinadi.
+double? parseNumber(String text) =>
+    double.tryParse(text.trim().replaceAll(',', '.'));

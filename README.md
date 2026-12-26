@@ -2,7 +2,10 @@
 
 Android va iPhone uchun Flutter ilova. Backend: `LifeLogAi`, dizayn qoidalari: `LifeLogAi-front/DESIGN.md`.
 
-Hozir tayyor (demo): email bilan kirish, ro'yxatdan o'tish, email kodi, bugungi kun sahifasi.
+Tayyor: email bilan kirish va ro'yxatdan o'tish; ovqat qo'shish (kamera, galereya, matn) va tahrirlash;
+bugun, hafta tarixi, vazn; profil, so'rovnoma, xavfsizlik; admin panel
+(adminda pastdagi "Profil" ni ikki marta bosib ham ochiladi).
+Hali yo'q (faqat saytda): Google va Telegram bilan kirish yoki ularni ulash.
 Reja: `docs/superpowers/specs/2026-12-25-mobile-v1-design.md`.
 
 ## Ishga tushirish

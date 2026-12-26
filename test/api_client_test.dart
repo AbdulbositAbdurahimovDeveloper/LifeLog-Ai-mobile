@@ -161,4 +161,25 @@ void main() {
       }
     },
   );
+
+  test(
+    "rasm yuklashda 401: token yangilanib, forma qayta qurib yuboriladi",
+    () async {
+      backend.handler = (r) async => r.path == '/auth/refresh'
+          ? ok(tokens(2))
+          : bearer(r) == 'Bearer access2'
+          ? ok('tayyor')
+          : failure(401, 'UNAUTHORIZED');
+      await store.save(tokens(1).cast<String, dynamic>());
+      var built = 0;
+      final data = await api.upload('/meals', () async {
+        built++;
+        return FormData.fromMap({'caption': 'osh'});
+      });
+      expect(data, 'tayyor');
+      // FormData bir martalik: har urinishga yangisi
+      expect(built, 2);
+      expect(backend.count('/meals'), 2);
+    },
+  );
 }

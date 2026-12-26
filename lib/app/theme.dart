@@ -120,11 +120,44 @@ ThemeData appTheme(Brightness brightness) {
     textTheme: TextTheme(
       displayLarge: style(40, FontWeight.w600, 1, -.0125), // halqadagi son
       headlineLarge: style(34, FontWeight.w700, 1.12, -.02), // ekran sarlavhasi
+      titleLarge: style(21, FontWeight.w600, 1.19, -.01),
       titleMedium: style(17, FontWeight.w600, 1.24),
       bodyLarge: style(17, FontWeight.w400, 1.47),
       bodyMedium: style(15, FontWeight.w400, 1.33),
       bodySmall: style(14, FontWeight.w400, 1.43),
       labelSmall: style(12, FontWeight.w400, 1.3),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: c.tile,
+      selectedColor: AppColors.accent,
+      side: BorderSide(color: c.border),
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      labelStyle: style(15, FontWeight.w400, 1.2).copyWith(fontFamily: 'Inter'),
+      secondaryLabelStyle: style(
+        15,
+        FontWeight.w600,
+        1.2,
+      ).copyWith(fontFamily: 'Inter', color: AppColors.onAccent),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: brightness == Brightness.light
+          ? const Color(0xFFF7FBFC)
+          : const Color(0xFF0E2E36),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: brightness == Brightness.light
+          ? const Color(0xFF0B4F5C)
+          : const Color(0xFF17424C),
+      contentTextStyle: style(
+        15,
+        FontWeight.w400,
+        1.33,
+      ).copyWith(fontFamily: 'Inter', color: Colors.white),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

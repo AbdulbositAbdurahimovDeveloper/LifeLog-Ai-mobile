@@ -1,0 +1,214 @@
+import 'package:clock/clock.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme.dart';
+import '../../core/data.dart';
+import '../admin/admin_screen.dart';
+import '../auth/auth_controller.dart';
+import '../day/history_screen.dart';
+import '../day/today_screen.dart';
+import '../meals/add_meal.dart';
+import '../profile/onboarding_screen.dart';
+import '../profile/profile.dart';
+import '../profile/profile_screen.dart';
+import '../weight/weight_screen.dart';
+
+/// Asosiy qobiq: to'rt bo'lim va o'rtada bosh barmoq yetadigan "+" tugmasi.
+class HomeShell extends ConsumerStatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell> {
+  int _tab = 0;
+
+  DateTime? _profileTappedAt;
+
+  /// Bo'lim birinchi ochilganda quriladi, keyin holati saqlanadi.
+  final _visited = <int>{0};
+
+  // Ovqat bot yoki saytda ham qo'shiladi: ilovaga qaytilganda yangilanadi
+  late final _lifecycle = AppLifecycleListener(
+    onResume: () => ref.read(revisionProvider.notifier).bump(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+    _offerOnboarding();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Profil to'ldirilmagan bo'lsa so'rovnoma bir marta o'zi ochiladi.
+  Future<void> _offerOnboarding() async {
+    final Profile profile;
+    final sub = ref.listenManual(profileProvider, (_, _) {});
+    try {
+      profile = await ref.read(profileProvider.future);
+    } catch (_) {
+      return;
+    } finally {
+      sub.close();
+    }
+    if (!mounted || profile.complete) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => OnboardingScreen(profile: profile),
+      ),
+    );
+  }
+
+  /// Admin "Profil" ni ikki marta bossa, panel ochiladi. `onDoubleTap`
+  /// ishlatilmaydi: u har bir oddiy bosishni ham kechiktiradi.
+  void _select(int tab) {
+    final now = clock.now();
+    final last = _profileTappedAt;
+    final twice =
+        tab == 3 &&
+        last != null &&
+        now.difference(last) < const Duration(milliseconds: 400);
+    _profileTappedAt = tab == 3 && !twice ? now : null;
+    _go(tab);
+    if (twice && (ref.read(authProvider).value?.isAdmin ?? false)) {
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const AdminScreen()),
+      );
+    }
+  }
+
+  void _go(int tab) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _tab = tab;
+      _visited.add(tab);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screens = <Widget>[
+      TodayScreen(onSetTarget: () => _go(3)),
+      const HistoryScreen(),
+      const WeightScreen(),
+      const ProfileScreen(),
+    ];
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _go(0);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            for (var i = 0; i < screens.length; i++)
+              _visited.contains(i) ? screens[i] : const SizedBox.shrink(),
+          ],
+        ),
+        bottomNavigationBar: _BottomBar(
+          selected: _tab,
+          onSelect: _select,
+          onAdd: () => showAddMeal(context, ref),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.selected,
+    required this.onSelect,
+    required this.onAdd,
+  });
+
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget item(int index, IconData icon, IconData active, String label) {
+      final on = index == selected;
+      final color = on ? c.link : c.inkMuted;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: InkWell(
+            onTap: () => onSelect(index),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 2,
+                children: [
+                  Icon(on ? active : icon, color: color),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelSmall!.copyWith(
+                      color: color,
+                      fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      color: Theme.of(context).bottomSheetTheme.backgroundColor,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              item(0, Icons.today_outlined, Icons.today, 'Bugun'),
+              item(1, Icons.bar_chart_outlined, Icons.bar_chart, 'Tarix'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: IconButton.filled(
+                  tooltip: "Ovqat qo'shish",
+                  onPressed: onAdd,
+                  iconSize: 32,
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.onAccent,
+                    fixedSize: const Size.square(56),
+                  ),
+                  icon: const Icon(Icons.add),
+                ),
+              ),
+              item(
+                2,
+                Icons.monitor_weight_outlined,
+                Icons.monitor_weight,
+                'Vazn',
+              ),
+              item(3, Icons.person_outline, Icons.person, 'Profil'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
