@@ -48,5 +48,5 @@ flutter analyze && flutter test
 flutter build apk --release --target-platform android-arm64
 ```
 
-Hozircha APK debug kaliti bilan imzolanadi. Odamlarga tarqatishdan oldin alohida imzo kaliti kerak:
-kalit almashsa, eski ilova ustiga yangilanish o'rnatilmaydi.
+Imzo: `android/key.properties` (git'ga kirmaydi) bo'lsa, release APK doimiy kalit bilan imzolanadi;
+bo'lmasa sinov kaliti bilan. Kalit faylini va parolini zaxiralab qo'ying.
