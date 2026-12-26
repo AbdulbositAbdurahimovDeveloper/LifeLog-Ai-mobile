@@ -162,13 +162,21 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
               me.googleLinked ? 'Ulangan' : 'Ulanmagan',
               me.googleLinked,
             ),
+            if (!me.googleLinked)
+              OutlinedButton(
+                onPressed: () => runSafely(
+                  context,
+                  ref.read(authProvider.notifier).linkGoogle,
+                ),
+                child: const Text("Google'ni ulash"),
+              ),
             _linked(
               'Telegram',
               me.telegramLinked ? 'Ulangan' : 'Ulanmagan',
               me.telegramLinked,
             ),
             Text(
-              "Google va Telegram'ni ulash hozircha saytda qilinadi.",
+              "Telegram'ni ulash hozircha saytda qilinadi.",
               style: context.muted,
             ),
           ],

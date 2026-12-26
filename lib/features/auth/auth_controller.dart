@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
+import 'google.dart';
+import 'telegram_code_view.dart';
 
 class Me {
   Me.fromJson(Map<String, dynamic> j)
@@ -50,6 +52,27 @@ class AuthController extends AsyncNotifier<Me?> {
 
   Future<void> login(String email, String password) =>
       _signIn('/auth/login', {'email': email, 'password': password});
+
+  Future<void> loginGoogle() async => _signIn('/auth/google', {
+    'idToken': await ref.read(googleIdTokenProvider)(),
+  });
+
+  /// Telegram orqali kirish: so'rov ochiladi, kodni bot beradi.
+  Future<TelegramLogin> startTelegram() async => TelegramLogin.fromJson(
+    await _api.post('/auth/telegram-code', auth: false),
+  );
+
+  Future<void> verifyTelegram(String requestId, String code) => _signIn(
+    '/auth/telegram-code/verify',
+    {'requestId': requestId, 'code': code},
+  );
+
+  /// Kirgan akkauntga Google'ni ulaydi: keyin u bilan ham kiriladi.
+  Future<void> linkGoogle() async {
+    final idToken = await ref.read(googleIdTokenProvider)();
+    await _api.post('/auth/link-google', json: {'idToken': idToken});
+    await reload();
+  }
 
   /// Emailga kod ketadi. Kod necha soniya yashashini qaytaradi.
   Future<int> register(String email, String password, String firstName) async {

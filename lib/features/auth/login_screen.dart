@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../core/api_error.dart';
 import '../../core/widgets.dart';
 import 'auth_controller.dart';
+import 'telegram_code_view.dart';
 import 'verify_code_view.dart';
 
 final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
@@ -29,6 +30,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _formError;
   Map<String, String> _fieldErrors = const {};
   PendingCode? _pending;
+  TelegramLogin? _telegram;
 
   @override
   void dispose() {
@@ -90,6 +92,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _google() => _external((auth) => auth.loginGoogle());
+
+  Future<void> _startTelegram() =>
+      _external((auth) async => _telegram = await auth.startTelegram());
+
+  /// Email va parolsiz kirish yo'llari.
+  Future<void> _external(Future<void> Function(AuthController) action) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _formError = null;
+      _emailTaken = false;
+      _fieldErrors = const {};
+    });
+    try {
+      await action(ref.read(authProvider.notifier));
+    } on ApiError catch (e) {
+      _formError = errorMessage(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _onError(ApiError e, String email) async {
     switch (e.code) {
       case 'EMAIL_NOT_VERIFIED':
@@ -112,7 +137,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final pending = _pending;
-    final title = pending != null
+    final telegram = _telegram;
+    final onForm = pending == null && telegram == null;
+    final title = telegram != null
+        ? 'Telegram kodi'
+        : pending != null
         ? 'Emailni tasdiqlang'
         : _registering
         ? "Ro'yxatdan o'tish"
@@ -120,9 +149,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return PopScope(
       // Kod oynasida "orqaga" ilovani yopmasin
-      canPop: pending == null,
+      canPop: onForm,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _pending = null);
+        if (!didPop) _backToForm();
       },
       child: AppBackground(
         child: SafeArea(
@@ -144,14 +173,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     GlassCard(
-                      child: pending == null
-                          ? _form(context)
-                          : VerifyCodeView(
+                      child: telegram != null
+                          ? TelegramCodeView(
+                              login: telegram,
+                              onBack: _backToForm,
+                            )
+                          : pending != null
+                          ? VerifyCodeView(
                               pending: pending,
-                              onBack: () => setState(() => _pending = null),
-                            ),
+                              onBack: _backToForm,
+                            )
+                          : _form(context),
                     ),
-                    if (pending == null) ...[
+                    if (onForm) ...[
                       TextButton(
                         onPressed: _busy
                             ? null
@@ -163,9 +197,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       Text(
-                        "Telegram'da foydalanganmisiz? Avval saytda Profil → "
-                        "Xavfsizlik bo'limida email va parol qo'ying, keyin "
-                        "shu yerda kiring. Aks holda yangi bo'sh akkaunt ochiladi.",
+                        "Botdan foydalanganmisiz? \"Telegram bilan kirish\"ni "
+                        "bosing, ma'lumotlaringiz shu yerda chiqadi.",
                         textAlign: TextAlign.center,
                         style: context.text.bodySmall!.copyWith(
                           color: context.colors.inkMuted,
@@ -181,6 +214,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
+
+  void _backToForm() => setState(() {
+    _pending = null;
+    _telegram = null;
+  });
 
   Widget _form(BuildContext context) => AutofillGroup(
     child: Column(
@@ -239,6 +277,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           label: _registering ? "Ro'yxatdan o'tish" : 'Kirish',
           busy: _busy,
           onPressed: _submit,
+        ),
+        OutlinedButton(
+          onPressed: _busy ? null : _google,
+          child: const Text('Google bilan kirish'),
+        ),
+        OutlinedButton(
+          onPressed: _busy ? null : _startTelegram,
+          child: const Text('Telegram bilan kirish'),
         ),
       ],
     ),

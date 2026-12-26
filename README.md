@@ -5,7 +5,11 @@ Android va iPhone uchun Flutter ilova. Backend: `LifeLogAi`, dizayn qoidalari: `
 Tayyor: email bilan kirish va ro'yxatdan o'tish; ovqat qo'shish (kamera, galereya, matn) va tahrirlash;
 bugun, hafta tarixi, vazn; profil, so'rovnoma, xavfsizlik; admin panel
 (adminda pastdagi "Profil" ni ikki marta bosib ham ochiladi).
-Hali yo'q (faqat saytda): Google va Telegram bilan kirish yoki ularni ulash.
+Google bilan kirish va uni ulash bor. Google Cloud'da (LifeLogAI loyihasi) paket nomi va imzo
+kalitining SHA-1 i bilan Android OAuth client ochilgan; kalit almashsa, yangisi yoziladi.
+Telegram bilan kirish bor: ilova botni ochadi, bot 6 xonali kod beradi (backend:
+`/auth/telegram-code`). BotFather sozlamalariga tegilmagan.
+Hali yo'q (faqat saytda): Telegram'ni mavjud akkauntga ulash.
 Reja: `docs/superpowers/specs/2026-12-25-mobile-v1-design.md`.
 
 ## Ishga tushirish

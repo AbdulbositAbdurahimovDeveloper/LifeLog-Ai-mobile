@@ -32,6 +32,7 @@ const _messages = {
   'UNAUTHORIZED': 'Seans tugadi. Qayta kiring.',
   'FORBIDDEN': "Bu amal uchun ruxsat yo'q.",
   'REQUEST_INVALID': "So'rov noto'g'ri.",
+  'GOOGLE_FAILED': "Google bilan kirish yakunlanmadi. Qayta urinib ko'ring.",
   'GOOGLE_ALREADY_REGISTERED':
       "Bu Google'ning alohida akkaunti bor, akkauntlar birlashtirilmaydi.",
   'USER_NOT_FOUND': 'Foydalanuvchi topilmadi.',

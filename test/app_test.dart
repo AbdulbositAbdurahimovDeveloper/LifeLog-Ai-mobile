@@ -1,5 +1,8 @@
 import 'package:calorie/core/api_client.dart';
+import 'package:calorie/core/api_error.dart';
 import 'package:calorie/core/token_store.dart';
+import 'package:calorie/features/auth/google.dart';
+import 'package:calorie/features/auth/telegram_code_view.dart';
 import 'package:calorie/main.dart';
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:dio/dio.dart';
@@ -101,8 +104,13 @@ Map<String, Object?> _day({
 
 void main() {
   late FakeBackend backend;
+  // Ilova tashqarida ochgan havolalar
+  final opened = <String>[];
+  var canOpen = true;
 
   setUp(() {
+    opened.clear();
+    canOpen = true;
     // Telefon vaqt mintaqasi (platforma kanali)
     TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -114,8 +122,17 @@ void main() {
   Future<ResponseBody> healthy(RequestOptions r) async => switch (r.path
       .split('?')
       .first) {
-    '/auth/login' || '/auth/verify-email' || '/auth/refresh' => ok(tokens(1)),
+    '/auth/login' ||
+    '/auth/google' ||
+    '/auth/verify-email' ||
+    '/auth/refresh' => ok(tokens(1)),
     '/auth/register' => ok({'verificationRequired': true, 'expiresIn': 300}),
+    '/auth/telegram-code' => ok({
+      'requestId': 'req1',
+      'botUrl': 'https://t.me/MyCalorieAIBot?start=login_req1',
+      'expiresIn': 300,
+    }),
+    '/auth/telegram-code/verify' => ok(tokens(1)),
     '/me' => ok(_me),
     '/me/profile' => ok(_profile),
     '/me/limits' => ok({'dailyTokenLimit': 1000, 'usedToday': 250}),
@@ -151,6 +168,7 @@ void main() {
     WidgetTester tester, {
     Handler? handler,
     bool signedIn = false,
+    Future<String> Function()? google,
   }) async {
     FlutterSecureStorage.setMockInitialValues({
       if (signedIn) 'refreshToken': 'refresh0',
@@ -169,6 +187,11 @@ void main() {
           apiClientProvider.overrideWith(
             (ref) => ApiClient(ref.watch(tokenStoreProvider), dio: backend.dio),
           ),
+          if (google != null) googleIdTokenProvider.overrideWithValue(google),
+          openUrlProvider.overrideWithValue((url) async {
+            opened.add('$url');
+            return canOpen;
+          }),
         ],
         child: const CalorieApp(),
       ),
@@ -697,5 +720,113 @@ void main() {
     });
     expect(button('Kirish'), findsOneWidget);
     expect(await TokenStore().readRefresh(), isNull);
+  });
+
+  testWidgets('Telegram bilan kirish: bot ochiladi, kod bilan kiriladi', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.text('Telegram bilan kirish'));
+    expect(opened, ['https://t.me/MyCalorieAIBot?start=login_req1']);
+    expect(find.text('Telegram kodi'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pumpAndSettle();
+    final verify = backend.requests.firstWhere(
+      (r) => r.path == '/auth/telegram-code/verify',
+    );
+    expect(verify.data, {'requestId': 'req1', 'code': '123456'});
+    expect(find.text('Salom, Ali'), findsOneWidget);
+  });
+
+  testWidgets("Telegram kodi 5 marta xato: yangi so'rov ochiladi", (
+    tester,
+  ) async {
+    await start(
+      tester,
+      handler: withOverrides({
+        '/auth/telegram-code/verify': () => failure(
+          400,
+          'VERIFICATION_CODE_INVALID',
+          message: "Kod noto'g'ri.",
+        ),
+      }),
+    );
+    await tap(tester, find.text('Telegram bilan kirish'));
+    await tester.enterText(find.byType(TextField), '000000');
+    await tester.pumpAndSettle();
+    expect(find.text("Kod noto'g'ri."), findsOneWidget);
+    for (var i = 1; i < 5; i++) {
+      await tester.enterText(find.byType(TextField), '00000$i');
+      await tester.pumpAndSettle();
+    }
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+
+    await tap(tester, button('Yangi kod olish'));
+    expect(backend.count('/auth/telegram-code'), 2);
+    expect(opened, hasLength(2));
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+  });
+
+  testWidgets('Telegram kodi eskirsa: yangisini olish taklif qilinadi', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.text('Telegram bilan kirish'));
+    await tap(tester, find.text("Telegram'ni ochish"));
+    expect(opened, hasLength(2));
+    expect(backend.count('/auth/telegram-code'), 1);
+
+    await tester.pump(const Duration(seconds: 301));
+    expect(find.text('Kod eskirdi, yangisini oling'), findsOneWidget);
+    expect(button('Yangi kod olish'), findsOneWidget);
+  });
+
+  testWidgets("Telegram ochilmasa: xabar chiqadi, orqaga qaytsa bo'ladi", (
+    tester,
+  ) async {
+    canOpen = false;
+    await start(tester);
+    await tap(tester, find.text('Telegram bilan kirish'));
+    expect(find.textContaining("Telegram'ni ochib bo'lmadi"), findsOneWidget);
+    await tap(tester, find.text('Orqaga'));
+    expect(button('Kirish'), findsOneWidget);
+  });
+
+  testWidgets('Google bilan kirish: ID token serverga yuboriladi', (
+    tester,
+  ) async {
+    await start(tester, google: () async => 'g-token');
+    await tap(tester, find.text('Google bilan kirish'));
+
+    final login = backend.requests.firstWhere((r) => r.path == '/auth/google');
+    expect(login.data, {'idToken': 'g-token'});
+    expect(find.text('Salom, Ali'), findsOneWidget);
+  });
+
+  testWidgets('Google oynasi yopilsa: xabar chiqadi, serverga hech narsa', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      google: () async => throw const ApiError(0, 'GOOGLE_FAILED'),
+    );
+    await tap(tester, find.text('Google bilan kirish'));
+
+    expect(find.textContaining('yakunlanmadi'), findsOneWidget);
+    expect(backend.requests.where((r) => r.path == '/auth/google'), isEmpty);
+    expect(button('Kirish'), findsOneWidget);
+  });
+
+  testWidgets('xavfsizlik: Google akkaunt ulanadi', (tester) async {
+    await start(tester, signedIn: true, google: () async => 'g-token');
+    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Xavfsizlik'));
+    await tap(tester, find.text("Google'ni ulash"));
+
+    final link = backend.requests.firstWhere(
+      (r) => r.path == '/auth/link-google',
+    );
+    expect(link.data, {'idToken': 'g-token'});
   });
 }
