@@ -49,8 +49,10 @@ flutter analyze && flutter test
 ## Telefon uchun APK
 
 ```bash
-flutter build apk --release --target-platform android-arm64
+flutter build apk --release --split-per-abi --target-platform android-arm64
 ```
+
+`--split-per-abi` shart: usiz versiya kodi kichik chiqadi (2008 o'rniga 8) va telefon yangilashni rad etadi.
 
 Imzo: `android/key.properties` (git'ga kirmaydi) bo'lsa, release APK doimiy kalit bilan imzolanadi;
 bo'lmasa sinov kaliti bilan. Kalit faylini va parolini zaxiralab qo'ying.

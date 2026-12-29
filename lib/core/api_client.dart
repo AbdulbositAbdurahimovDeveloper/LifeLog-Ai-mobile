@@ -10,7 +10,7 @@ import 'token_store.dart';
 /// Boshqa backend uchun: flutter run --dart-define=API_URL=http://10.0.2.2:8080/api/v1
 const apiUrl = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'https://api.calorie.abdulbosit.uz/api/v1',
+  defaultValue: 'https://api.lifelogai.abdulbosit.uz/api/v1',
 );
 
 final tokenStoreProvider = Provider((_) => TokenStore());

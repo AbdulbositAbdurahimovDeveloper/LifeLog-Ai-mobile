@@ -128,7 +128,7 @@ Har bir bo'lim: `api` (so'rovlar va modellar), `controller` (holat), `ui` (ekran
 
 - Ilova ID: `uz.abdulbosit.calorie`. Birinchi APK tarqatilgach o'zgartirib bo'lmaydi.
 - Android: minSdk 24. iOS: Flutter'ning standart minimal versiyasi.
-- Backend manzili yig'ishda beriladi: ishlab chiqishda `http://10.0.2.2:8080/api/v1`, relizda `https://api.calorie.abdulbosit.uz/api/v1`. Shifrlanmagan HTTP faqat debug yig'ishda ochiq.
+- Backend manzili yig'ishda beriladi: ishlab chiqishda `http://10.0.2.2:8080/api/v1`, relizda `https://api.lifelogai.abdulbosit.uz/api/v1`. Shifrlanmagan HTTP faqat debug yig'ishda ochiq.
 - Swagger'da hamma javob bitta umumiy tur bilan yozilgan, modellarni undan yaratib bo'lmaydi. Modellar `docs/api-documentation` bo'yicha qo'lda yoziladi.
 
 ### Tokenlar
