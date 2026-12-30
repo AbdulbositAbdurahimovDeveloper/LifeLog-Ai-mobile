@@ -1,7 +1,7 @@
 name: calorie
 description: "Kaloriya AI: ovqat kundaligi mobil ilovasi."
 publish_to: 'none'
-version: 0.4.2+11
+version: 0.4.3+12
 
 environment:
   sdk: ^3.14.4
