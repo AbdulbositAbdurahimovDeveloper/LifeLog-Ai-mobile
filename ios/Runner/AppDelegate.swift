@@ -12,5 +12,13 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // Yangi versiyani bilish uchun o'rnatilgan versiya: lib/features/update/update.dart
+    FlutterMethodChannel(
+      name: "uz.abdulbosit.calorie/update",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "info" else { return result(FlutterMethodNotImplemented) }
+      result(["version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""])
+    }
   }
 }

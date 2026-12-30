@@ -329,6 +329,38 @@ void main() {
     });
   });
 
+  testWidgets(
+    "iPhone: APK o'rniga noutbukka ulash aytiladi",
+    (tester) async {
+      final laptop = find.textContaining('noutbuk');
+      release('0.6.0', '0.5.0');
+      await start(tester, signedIn: true);
+      expect(find.text('0.4.0 → 0.6.0'), findsOneWidget);
+      expect(laptop, findsOneWidget);
+      expect(update, findsNothing);
+      expect(later, findsNothing);
+
+      release('0.5.0', '0.4.0');
+      await resume(tester);
+      expect(laptop, findsOneWidget);
+      await tester.tap(later);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Ilovani yangilash'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ilovani yangilash'));
+      await tester.pumpAndSettle();
+      expect(laptop, findsOneWidget);
+      expect(find.text('Yangi:\n• Profil da belgi'), findsOneWidget);
+      // APK ga oid narsalar iPhone'da ko'rinmaydi
+      expect(update, findsNothing);
+      expect(find.text('20 MB'), findsNothing);
+      expect(find.text('Yuklab olish sahifasi'), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('kichik ekran va katta shrift: hammasi sig\'adi', (tester) async {
     tester.view.physicalSize = const Size(320, 480);
     tester.view.devicePixelRatio = 1;

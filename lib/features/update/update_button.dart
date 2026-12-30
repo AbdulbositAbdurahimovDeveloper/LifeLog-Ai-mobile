@@ -8,7 +8,8 @@ import '../../core/widgets.dart';
 import 'update.dart';
 
 /// "Yangilash": APK ni yuklaydi va o'rnatish oynasini ochadi. Yuklanmasa,
-/// qayta urinish va brauzer havolasi chiqadi.
+/// qayta urinish va brauzer havolasi chiqadi. iPhone'da tugma o'rniga
+/// noutbuk orqali yangilash yo'li yoziladi.
 class UpdateButton extends ConsumerStatefulWidget {
   const UpdateButton({super.key, required this.version});
 
@@ -75,7 +76,15 @@ class _UpdateButtonState extends ConsumerState<UpdateButton> {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     spacing: 12,
-    children: _busy
+    children: updatesFromLaptop
+        ? [
+            Text(
+              "iPhone'ni kabel bilan noutbukka ulang va noutbukda Ctrl+Alt+I ni bosing.",
+              textAlign: TextAlign.center,
+              style: context.text.bodyMedium,
+            ),
+          ]
+        : _busy
         ? [
             LinearProgressIndicator(
               value: _total > 0 ? _received / _total : null,

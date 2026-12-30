@@ -52,7 +52,7 @@ class UpdatePage extends ConsumerWidget {
             RowTile(title: 'Sizdagi versiya', value: u.installed),
             if (u.available) ...[
               RowTile(title: 'Yangi versiya', value: u.latest),
-              if (bytes != null)
+              if (bytes != null && !updatesFromLaptop)
                 RowTile(title: 'Hajmi', value: '${formatMb(bytes)} MB'),
               UpdateButton(version: u.latest),
             ],
@@ -71,20 +71,24 @@ class UpdatePage extends ConsumerWidget {
                 child: CircularProgressIndicator(),
               ),
               _ => Text(
-                "Tavsifni yuklab bo'lmadi. Uni yuklab olish sahifasida ko'rsa bo'ladi.",
+                updatesFromLaptop
+                    ? "Tavsifni yuklab bo'lmadi."
+                    : "Tavsifni yuklab bo'lmadi. Uni yuklab olish sahifasida ko'rsa bo'ladi.",
                 style: context.muted,
               ),
             },
-            OutlinedButton.icon(
-              onPressed: () => runSafely(
-                context,
-                () => ref.read(openUrlProvider)(
-                  Uri.parse('$releasesUrl/tag/v${u.latest}'),
+            // U yerda faqat APK bor
+            if (!updatesFromLaptop)
+              OutlinedButton.icon(
+                onPressed: () => runSafely(
+                  context,
+                  () => ref.read(openUrlProvider)(
+                    Uri.parse('$releasesUrl/tag/v${u.latest}'),
+                  ),
                 ),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Yuklab olish sahifasi'),
               ),
-              icon: const Icon(Icons.open_in_new),
-              label: const Text('Yuklab olish sahifasi'),
-            ),
           ],
         ),
       ],

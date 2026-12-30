@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// Sayt va bot ham APK ni shu yerdan oladi. Sinov uchun: --dart-define=RELEASES_URL=...
 const releasesUrl = String.fromEnvironment(
@@ -15,6 +15,10 @@ const releasesUrl = String.fromEnvironment(
 );
 
 const _channel = MethodChannel('uz.abdulbosit.calorie/update');
+
+/// iPhone ilovani o'zi yangilay olmaydi: noutbukka ulab, `tool/iphone.sh` bilan
+/// yangilanadi. App Store'ga chiqqach, shu yer do'kon havolasiga almashadi.
+bool get updatesFromLaptop => defaultTargetPlatform == TargetPlatform.iOS;
 
 class AppUpdate {
   const AppUpdate({
@@ -61,7 +65,7 @@ final updateDioProvider = Provider(
   ),
 );
 
-/// `null`: yangi versiyani bilib bo'lmadi (internet yo'q yoki iPhone).
+/// `null`: yangi versiyani bilib bo'lmadi (internet yo'q).
 final updateProvider = NotifierProvider<UpdateController, AppUpdate?>(
   UpdateController.new,
 );
@@ -100,8 +104,6 @@ class UpdateController extends Notifier<AppUpdate?> {
         later: await _storage.read(key: _laterKey) == _today,
       );
       if (ref.mounted) state = found;
-    } on MissingPluginException {
-      // iPhone: ilova o'zini yangilay olmaydi
     } catch (e) {
       // Internet yo'q yoki fayl buzuq: ilova ishlayveradi
       debugPrint('Yangi versiya tekshirilmadi: $e');
