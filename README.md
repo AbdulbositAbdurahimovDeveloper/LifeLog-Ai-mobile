@@ -1,4 +1,4 @@
-# Kaloriya AI: mobil ilova
+# LifeLog AI: mobil ilova
 
 Android va iPhone uchun Flutter ilova. Backend: `LifeLogAi`, dizayn qoidalari: `LifeLogAi-front/DESIGN.md`.
 
@@ -69,12 +69,12 @@ Ilova yangi versiyani GitHub relizidagi `version.json` dan biladi va APK ni o'sh
    Ular mos kelmasa, `flutter test` yiqiladi.
 3. API buziladigan bo'lsa, avval yangi server ishga tushiriladi, keyin darhol reliz chiqariladi.
 4. APK yig'iladi (yuqoridagi buyruq) va reliz ochiladi. Teg `v0.4.0`, fayl `KaloriyaAI-0.4.0.apk` ko'rinishida
-   bo'lishi shart, ilova havolani shundan tuzadi:
+   bo'lishi shart, ilova havolani shundan tuzadi (ilova nomi o'zgargan, fayl nomi eskicha qoladi):
 
 ```bash
 V=$(jq -r .latest version.json)
 cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "build/KaloriyaAI-$V.apk"
-gh release create "v$V" "build/KaloriyaAI-$V.apk" version.json --title "Kaloriya AI $V" --notes "Nima yangi"
+gh release create "v$V" "build/KaloriyaAI-$V.apk" version.json --title "LifeLog AI $V" --notes "Nima yangi"
 ```
 
 Reliz tavsifi (`--notes`) ilovadagi "Ilovani yangilash" sahifasida ham chiqadi.

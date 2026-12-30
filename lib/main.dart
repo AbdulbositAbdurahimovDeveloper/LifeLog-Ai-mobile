@@ -35,7 +35,7 @@ class _CalorieAppState extends ConsumerState<CalorieApp> {
     });
     return MaterialApp(
       navigatorKey: _navigator,
-      title: 'Kaloriya AI',
+      title: 'LifeLog AI',
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),

@@ -173,6 +173,7 @@ final apkDownloadProvider = Provider<ApkDownload>(
   (ref) => (version, {onProgress, cancel}) async {
     final info = await _channel.invokeMapMethod<String, String>('info');
     final dir = Directory(info!['dir']!);
+    // Ilovaning eski nomi: o'rnatilgan ilovalar shu nomni qidiradi, o'zgartirilmaydi
     final name = 'KaloriyaAI-$version.apk';
     final file = File('${dir.path}/$name');
     // O'rnatish bekor qilingan bo'lsa, ikkinchi marta yuklanmaydi

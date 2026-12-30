@@ -1,4 +1,4 @@
-# Kaloriya AI mobil ilova, 1-versiya: dizayn hujjati
+# LifeLog AI mobil ilova, 1-versiya: dizayn hujjati
 
 Sana: 2026-12-25. Holat: tasdiq kutilmoqda.
 

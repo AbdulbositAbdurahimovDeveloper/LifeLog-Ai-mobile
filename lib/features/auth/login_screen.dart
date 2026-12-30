@@ -300,7 +300,7 @@ class _Brand extends StatelessWidget {
     spacing: 8,
     children: [
       const CircleAvatar(radius: 5, backgroundColor: AppColors.accent),
-      Flexible(child: Text('Kaloriya AI', style: context.text.titleMedium)),
+      Flexible(child: Text('LifeLog AI', style: context.text.titleMedium)),
     ],
   );
 }
