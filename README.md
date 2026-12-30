@@ -28,17 +28,49 @@ flutter run --dart-define=API_URL=http://10.0.2.2:8080/api/v1
 
 ## iPhone'ga o'rnatish (Mac'siz)
 
-Ilova bulutdagi Mac'da yig'iladi (`.github/workflows/ios.yml`), keyin iPhone USB orqali ulanadi:
+2026-12-31 da Ubuntu'dan iPhone 14 Pro Max'ga (iOS 27.3.1) shu yo'l bilan o'rnatilgan.
+xtool **1.27.0 yoki yangiroq** bo'lsin: eskisida Apple ID'ga kirish `-29004` xatosi bilan to'xtaydi.
+
+Eng oson yo'l, telefonni kabel bilan ulab:
+
+```bash
+tool/iphone.sh
+```
+
+Skript telefonni ko'rsatib, tasdiq so'raydi, GitHub'dagi `main` ning eng yangi versiyasini oladi (kod o'zgargan
+bo'lsa, yangisini yig'diradi) va o'rnatadi. Allaqachon o'rnatilgan bo'lsa, yangilaydi va imzoni 7 kunga uzaytiradi.
+Push qilinmagan o'zgarishlar telefonga tushmaydi. Ubuntu'da `Ctrl+Alt+I` ga ulangan (faqat shu kompyuterda).
+
+Qo'lda: ilova bulutdagi Mac'da yig'iladi (`.github/workflows/ios.yml`), keyin iPhone USB orqali ulanadi:
 
 ```bash
 gh workflow run ios.yml
+gh run watch
 gh run download -n ipa
-xtool auth login
-xtool install KaloriyaAI.ipa
+xtool auth login --mode password
+xtool install --usb KaloriyaAI.ipa
 ```
 
-`gh run download` ni yig'ish tugagach (`gh run watch`), `xtool auth login` ni faqat birinchi marta ishga tushiring.
-Bepul Apple ID bilan ilova 7 kun ishlaydi, keyin `xtool install` takrorlanadi.
+`xtool auth login` faqat birinchi marta kerak. Asosiy emas, alohida Apple ID ishlating.
+
+Telefonda birinchi marta, ikkalasi ham shart:
+
+1. Settings → Privacy & Security → Developer Mode: yoqing, telefon qayta yongach **Enable** ni bosing.
+2. Settings → General → VPN & Device Management → Apple ID emaili → **Trust**.
+
+Bepul Apple ID imzosi 7 kun ishlaydi. Keyin telefonni ulab, `tool/iphone.sh` takrorlanadi;
+ilovani o'chirmang, ustidan o'rnatiladi.
+
+Google bilan kirish iPhone uchun hali sozlanmagan (iOS client id yo'q), email bilan kiriladi.
+
+### Muammo chiqsa
+
+- **`-332000`**: xtool'ning eski versiyasidan qolgan qurilma identifikatori. `xtool auth logout --reset-2fa`
+  uni to'liq o'chirmaydi, papkani chetga olib, qayta kiring:
+  `mv ~/.config/xtool/data ~/.config/xtool/data.eski`
+- **Kompyuter iPhone'ni ko'rmayapti** (`No device found`): qulfini ochib, kabelni qayta ulang va Trust'ni bosing.
+- **VPN**: `tool/apple-direct.py` Apple saytlarini VPN'siz, qolganini VPN orqali yuboradi. Birinchi o'rnatish
+  shunday qilingan; bu shartmi, tekshirilmagan. xtool `https_proxy` ni o'qimaydi, faqat `XTL_HTTP_PROXY=host:port`.
 
 ## Tekshirish
 
@@ -60,7 +92,9 @@ bo'lmasa sinov kaliti bilan. Kalit faylini va parolini zaxiralab qo'ying.
 ## Reliz chiqarish
 
 Ilova yangi versiyani GitHub relizidagi `version.json` dan biladi va APK ni o'sha relizdan o'zi yuklaydi
-(`lib/features/update`, faqat Android).
+(`lib/features/update`, Android).
+iPhone'da xuddi shu xabar va belgi chiqadi, lekin tugma o'rniga "noutbukka ulab, `Ctrl+Alt+I` ni bosing" deyiladi:
+yangi kod `main` ga push qilingan bo'lsa, `tool/iphone.sh` uni o'rnatadi. App Store'ga chiqqach, do'kon havolasiga almashadi.
 
 1. **Eski ilova yangi server bilan ishlaydimi?** Ishlasa, `version.json` dagi `minSupported` ga tegilmaydi:
    eski ilovalarga yopsa bo'ladigan tavsiya chiqadi. Ishlamasa (API'dan maydon o'chgan, nomi yoki manzili o'zgargan),
