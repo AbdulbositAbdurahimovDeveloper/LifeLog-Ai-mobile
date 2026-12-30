@@ -11,14 +11,14 @@ WAIT=${LIFELOG_WAIT:-180}   # telefonni kutish, soniya
 POLL=${LIFELOG_POLL:-15}    # yig'ishni tekshirish oralig'i, soniya
 CODE=(lib ios assets pubspec.yaml pubspec.lock .github/workflows/ios.yml)
 
-[ "${1:-}" = --pause ] && trap 'echo; read -rp "Oynani yopish uchun Enter bosing... " _' EXIT
+[ "${1:-}" = --pause ] && trap 'exec 9>&-; echo; read -rp "Oynani yopish uchun Enter bosing... " _' EXIT
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 die() { printf '\n\033[31mTo'\''xtadi:\033[0m %s\n' "$*"; exit 1; }
 retry() { local i; for i in 1 2 3 4; do "$@" && return 0; sleep 2; done; return 1; }
 g() { (cd "$REPO" && timeout 25 gh "$@" 2>/dev/null); }
 
 mkdir -p "$CACHE"
-exec 9>"$CACHE/lock"; flock -n 9 || die "Skript boshqa oynada ishlayapti."
+exec 9>"$CACHE/lock"; flock -n 9 || die "Skript boshqa oynada ishlayapti. O'sha oynani toping yoki yoping, keyin qayta bosing."
 
 # --- 1. Telefon ---------------------------------------------------------
 phones() { timeout 5 idevice_id -l 2>/dev/null | awk 'NF && !s[$1]++ {print $1}'; }
