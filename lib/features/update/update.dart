@@ -136,8 +136,11 @@ class ReleaseInfo {
   final String notes;
   final int? apkBytes;
 
-  /// Tavsif markdown'da yoziladi, ilovada oddiy matn bo'lib chiqadi.
+  /// Tavsif markdown'da yoziladi, ilovada oddiy matn bo'lib chiqadi. Boshidagi
+  /// "Android uchun (...)." va oxiridagi "O'rnatish:" faqat yuklab olish sahifasi uchun.
   static String _plain(String markdown) => markdown
+      .replaceFirst(RegExp(r'^Android uchun \([^)]*\)\.\s*'), '')
+      .replaceFirst(RegExp(r"\*\*O'rnatish:\*\*[\s\S]*"), '')
       .replaceAll(RegExp(r'\*\*|`|^#+ +', multiLine: true), '')
       .replaceAll(RegExp(r'^[-*] +', multiLine: true), '• ')
       .trim();

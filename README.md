@@ -111,6 +111,7 @@ cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "build/KaloriyaAI-$V.
 gh release create "v$V" "build/KaloriyaAI-$V.apk" version.json --title "LifeLog AI $V" --notes "Nima yangi"
 ```
 
-Reliz tavsifi (`--notes`) ilovadagi "Ilovani yangilash" sahifasida ham chiqadi.
+Reliz tavsifi (`--notes`) ilovadagi "Ilovani yangilash" sahifasida ham chiqadi, iPhone'da ham. Boshidagi
+"Android uchun (...)." va oxiridagi "**O'rnatish:**" qismi ilovada ko'rsatilmaydi, faqat yuklab olish sahifasida turadi.
 `version.json` har relizga qo'shiladi. Qo'shilmasa, ilovalar yangi versiyani ko'rmaydi.
 Chegarani relizdan keyin ko'tarish: faylni tuzatib, `gh release upload "v$V" version.json --clobber`.

@@ -32,7 +32,10 @@ void main() {
     manifest = '';
     notes = () => ResponseBody.fromString(
       jsonEncode({
-        'body': "**Yangi:**\n- `Profil` da belgi\n",
+        'body':
+            'Android uchun (arm64 telefonlar).\r\n\r\n'
+            '**Yangi:**\n- `Profil` da belgi\n\n'
+            "**O'rnatish:** `KaloriyaAI-0.5.0.apk` ni yuklab, telefonda oching.\n",
         'assets': [
           {'name': 'KaloriyaAI-0.5.0.apk', 'size': 20815646},
           {'name': 'version.json', 'size': 47},
