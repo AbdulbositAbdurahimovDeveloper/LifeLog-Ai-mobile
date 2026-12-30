@@ -21,6 +21,7 @@ void main() {
   late Directory dir;
   late FakeBackend github;
   late String manifest;
+  late ResponseBody Function() notes;
   final installed = <String>[];
   final opened = <String>[];
 
@@ -29,7 +30,21 @@ void main() {
     installed.clear();
     opened.clear();
     manifest = '';
-    github = FakeBackend((r) async => ResponseBody.fromString(manifest, 200));
+    notes = () => ResponseBody.fromString(
+      jsonEncode({
+        'body': "**Yangi:**\n- `Profil` da belgi\n",
+        'assets': [
+          {'name': 'KaloriyaAI-0.5.0.apk', 'size': 20815646},
+          {'name': 'version.json', 'size': 47},
+        ],
+      }),
+      200,
+    );
+    github = FakeBackend(
+      (r) async => r.uri.path.contains('/tags/')
+          ? notes()
+          : ResponseBody.fromString(manifest, 200),
+    );
     FlutterSecureStorage.setMockInitialValues({});
     TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
@@ -50,7 +65,17 @@ void main() {
   void release(String latest, String minSupported) =>
       manifest = jsonEncode({'latest': latest, 'minSupported': minSupported});
 
-  Future<void> start(WidgetTester tester, {ApkDownload? download}) async {
+  Future<void> start(
+    WidgetTester tester, {
+    ApkDownload? download,
+    bool signedIn = false,
+  }) async {
+    if (signedIn) {
+      await const FlutterSecureStorage().write(
+        key: 'refreshToken',
+        value: 'refresh0',
+      );
+    }
     await tester.pumpWidget(
       ProviderScope(
         // Har ishga tushirish: ilova qaytadan ochilgandek
@@ -60,7 +85,13 @@ void main() {
           apiClientProvider.overrideWith(
             (ref) => ApiClient(
               ref.watch(tokenStoreProvider),
-              dio: FakeBackend((_) async => ok(null)).dio,
+              dio: FakeBackend(
+                (r) async => switch (r.path) {
+                  '/auth/refresh' => ok(tokens(1)),
+                  '/me' => ok({'id': 1, 'role': 'USER', 'firstName': 'Ali'}),
+                  _ => failure(500, 'INTERNAL_ERROR'),
+                },
+              ).dio,
             ),
           ),
           updateDioProvider.overrideWithValue(github.dio),
@@ -230,6 +261,72 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Qayta urinish'));
     await tester.pumpAndSettle();
     expect(installed, ['/apk/0.6.0.apk']);
+  });
+
+  group('Profil', () {
+    final badge = find.widgetWithText(Badge, '1');
+    final menu = find.text('Ilovani yangilash');
+
+    Future<void> tap(WidgetTester tester, Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      '"Keyinroq" dan keyin belgi chiqadi va shu yerdan yangilanadi',
+      (tester) async {
+        release('0.5.0', '0.4.0');
+        await start(
+          tester,
+          signedIn: true,
+          download: (version, {onProgress, cancel}) async =>
+              '/apk/$version.apk',
+        );
+        await tap(tester, later);
+        expect(badge, findsOneWidget);
+
+        await tap(tester, find.text('Profil'));
+        expect(find.text('0.5.0 versiyasi chiqdi'), findsOneWidget);
+        expect(
+          tester.getTopLeft(menu).dy,
+          lessThan(tester.getTopLeft(find.text('Xavfsizlik')).dy),
+        );
+        await tap(tester, menu);
+        expect(find.text('0.4.0'), findsOneWidget);
+        expect(find.text('0.5.0'), findsOneWidget);
+        expect(find.text('20 MB'), findsOneWidget);
+        expect(find.text('Yangi:\n• Profil da belgi'), findsOneWidget);
+        await tap(tester, find.text('Yuklab olish sahifasi'));
+        expect(opened.single, endsWith('/releases/tag/v0.5.0'));
+        await tap(tester, update);
+        expect(installed, ['/apk/0.5.0.apk']);
+      },
+    );
+
+    testWidgets("eng yangi versiyada belgi ham, tugma ham yo'q", (
+      tester,
+    ) async {
+      release('0.4.0', '0.4.0');
+      await start(tester, signedIn: true);
+      expect(badge, findsNothing);
+      await tap(tester, find.text('Profil'));
+      await tap(tester, menu);
+      expect(find.text("Eng yangi versiya o'rnatilgan"), findsOneWidget);
+      expect(update, findsNothing);
+    });
+
+    testWidgets("tavsif kelmasa ham yangilasa bo'ladi", (tester) async {
+      release('0.5.0', '0.4.0');
+      notes = () => ResponseBody.fromString('limit', 403);
+      await start(tester, signedIn: true);
+      await tap(tester, later);
+      await tap(tester, find.text('Profil'));
+      await tap(tester, menu);
+      expect(find.textContaining("Tavsifni yuklab bo'lmadi"), findsOneWidget);
+      expect(update, findsOneWidget);
+    });
   });
 
   testWidgets('kichik ekran va katta shrift: hammasi sig\'adi', (tester) async {

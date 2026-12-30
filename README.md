@@ -77,5 +77,6 @@ cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "build/KaloriyaAI-$V.
 gh release create "v$V" "build/KaloriyaAI-$V.apk" version.json --title "Kaloriya AI $V" --notes "Nima yangi"
 ```
 
+Reliz tavsifi (`--notes`) ilovadagi "Ilovani yangilash" sahifasida ham chiqadi.
 `version.json` har relizga qo'shiladi. Qo'shilmasa, ilovalar yangi versiyani ko'rmaydi.
 Chegarani relizdan keyin ko'tarish: faylni tuzatib, `gh release upload "v$V" version.json --clobber`.

@@ -1,11 +1,11 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
-import '../../core/open_url.dart';
+import '../../core/ui.dart';
 import '../../core/widgets.dart';
 import 'update.dart';
+import 'update_button.dart';
 
 /// Yangi versiya bo'lsa [child] o'rnida yangilash ekranini ko'rsatadi. Bosh
 /// sahifada turadi: ustiga ochilgan sahifa (ovqat kiritish) bo'linmaydi.
@@ -38,16 +38,13 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
   @override
   Widget build(BuildContext context) {
     final update = ref.watch(updateProvider);
+    final show = update != null && update.showScreen;
     return Stack(
       fit: StackFit.expand,
       children: [
         // Holati saqlanadi: "Keyinroq" dan keyin yozilgan matn joyida turadi
-        Visibility(
-          visible: update == null,
-          maintainState: true,
-          child: widget.child,
-        ),
-        if (update != null) _UpdateScreen(update),
+        Visibility(visible: !show, maintainState: true, child: widget.child),
+        if (show) _UpdateScreen(update),
       ],
     );
   }
@@ -63,12 +60,6 @@ class _UpdateScreen extends ConsumerStatefulWidget {
 }
 
 class _UpdateScreenState extends ConsumerState<_UpdateScreen> {
-  final _cancel = CancelToken();
-  bool _busy = false;
-  bool _failed = false;
-  int _received = 0;
-  int _total = 0;
-
   @override
   void initState() {
     super.initState();
@@ -77,55 +68,8 @@ class _UpdateScreenState extends ConsumerState<_UpdateScreen> {
   }
 
   @override
-  void dispose() {
-    _cancel.cancel();
-    super.dispose();
-  }
-
-  Future<void> _start() async {
-    setState(() {
-      _busy = true;
-      _failed = false;
-      _received = _total = 0;
-    });
-    var failed = false;
-    try {
-      final path = await ref.read(apkDownloadProvider)(
-        widget.update.latest,
-        cancel: _cancel,
-        onProgress: (received, total) {
-          if (!mounted) return;
-          setState(() {
-            _received = received;
-            _total = total;
-          });
-        },
-      );
-      if (!mounted) return;
-      await installApk(path);
-    } catch (e) {
-      debugPrint('Yangilash: $e');
-      failed = true;
-    }
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _failed = failed;
-    });
-  }
-
-  Future<void> _openBrowser() async {
-    try {
-      await ref.read(openUrlProvider)(Uri.parse('$releasesUrl/latest'));
-    } catch (e) {
-      debugPrint('Brauzer ochilmadi: $e');
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final u = widget.update;
-    String mb(int bytes) => (bytes / 1024 / 1024).toStringAsFixed(0);
     return AppBackground(
       child: SafeArea(
         child: Center(
@@ -154,41 +98,12 @@ class _UpdateScreenState extends ConsumerState<_UpdateScreen> {
                   Text(
                     u.required
                         ? 'Bu versiya endi ishlamaydi. Davom etish uchun ilovani yangilang.'
-                        : "Ilovani yangilab olishni tavsiya qilamiz. Hozirgi versiya ham ishlayveradi.",
+                        : "Yangilab olishni tavsiya qilamiz. Keyinroq Profil bo'limidan ham yangilasa bo'ladi.",
                     textAlign: TextAlign.center,
-                    style: context.text.bodyMedium!.copyWith(
-                      color: context.colors.inkMuted,
-                    ),
+                    style: context.muted,
                   ),
                   const SizedBox(height: 4),
-                  if (_busy) ...[
-                    LinearProgressIndicator(
-                      value: _total > 0 ? _received / _total : null,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(4),
-                      semanticsLabel: 'Yuklanmoqda',
-                    ),
-                    Text(
-                      _total > 0
-                          ? 'Yuklanmoqda: ${mb(_received)} / ${mb(_total)} MB'
-                          : 'Yuklanmoqda…',
-                      style: context.text.bodySmall,
-                    ),
-                  ] else ...[
-                    if (_failed)
-                      const ErrorText(
-                        "Yuklab bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.",
-                      ),
-                    PrimaryButton(
-                      label: _failed ? 'Qayta urinish' : 'Yangilash',
-                      onPressed: _start,
-                    ),
-                    if (_failed)
-                      TextButton(
-                        onPressed: _openBrowser,
-                        child: const Text('Brauzerda yuklab olish'),
-                      ),
-                  ],
+                  UpdateButton(version: u.latest),
                   if (!u.required)
                     TextButton(
                       onPressed: ref.read(updateProvider.notifier).later,

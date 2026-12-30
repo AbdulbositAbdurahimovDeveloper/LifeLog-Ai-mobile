@@ -71,6 +71,7 @@ Hozir do'konlarga pul to'lanmaydi, ilova do'konsiz tarqatiladi. Keyin pul to'lan
 
 - O'rnatilgan versiya `minSupported` dan past: yopib bo'lmaydigan ekran.
 - Faqat `latest` dan past: "Keyinroq" bilan yopiladigan tavsiya, ertasigacha qayta chiqmaydi.
+- Yangi versiya bor paytda Profil'da qizil "1" turadi. Profil → "Ilovani yangilash": versiyalar, hajmi, reliz tavsifi (GitHub API'dan), "Yangilash" va reliz sahifasiga havola.
 - "Yangilash" APK ni ilova ichida yuklaydi va Android'ning o'rnatish oynasini ochadi. Yuklanmasa, brauzer havolasi chiqadi.
 - Fayl o'qilmasa, ilova jim davom etadi. iPhone'da ekran chiqmaydi.
 - Raqam backend'da emas: server manzili o'zgarganda (0.3.2) ham eski ilova xabarni olishi kerak.

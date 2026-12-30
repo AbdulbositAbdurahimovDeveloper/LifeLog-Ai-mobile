@@ -21,12 +21,20 @@ class AppUpdate {
     required this.installed,
     required this.latest,
     required this.required,
+    required this.later,
   });
 
   final String installed, latest;
 
   /// O'rnatilgan versiya server bilan endi ishlay olmaydi.
   final bool required;
+
+  /// Bugun "Keyinroq" bosilgan: ekran chiqmaydi, Profil'da belgi turadi.
+  final bool later;
+
+  bool get available => isOlder(installed, latest);
+
+  bool get showScreen => available && (required || !later);
 }
 
 /// "0.9.0" < "0.10.0". Boshqa ko'rinishdagi yozuv [FormatException] beradi.
@@ -53,7 +61,7 @@ final updateDioProvider = Provider(
   ),
 );
 
-/// `null`: yangilash kerak emas yoki buni bilib bo'lmadi.
+/// `null`: yangi versiyani bilib bo'lmadi (internet yo'q yoki iPhone).
 final updateProvider = NotifierProvider<UpdateController, AppUpdate?>(
   UpdateController.new,
 );
@@ -82,17 +90,15 @@ class UpdateController extends Notifier<AppUpdate?> {
       final json = jsonDecode(res.data!) as Map<String, dynamic>;
       final installed = info!['version']!;
       final latest = json['latest'] as String;
-      AppUpdate? found;
-      if (isOlder(installed, latest)) {
-        final required = isOlder(installed, json['minSupported'] as String);
-        if (required || await _storage.read(key: _laterKey) != _today) {
-          found = AppUpdate(
-            installed: installed,
-            latest: latest,
-            required: required,
-          );
-        }
-      }
+      final found = AppUpdate(
+        installed: installed,
+        latest: latest,
+        // Chegara xato yozilsa ham eng yangi ilova qulflanmaydi
+        required:
+            isOlder(installed, latest) &&
+            isOlder(installed, json['minSupported'] as String),
+        later: await _storage.read(key: _laterKey) == _today,
+      );
       if (ref.mounted) state = found;
     } on MissingPluginException {
       // iPhone: ilova o'zini yangilay olmaydi
@@ -104,10 +110,57 @@ class UpdateController extends Notifier<AppUpdate?> {
 
   /// Tavsiya ertasigacha qayta chiqmaydi.
   void later() {
-    state = null;
+    final u = state!;
+    state = AppUpdate(
+      installed: u.installed,
+      latest: u.latest,
+      required: u.required,
+      later: true,
+    );
     _storage.write(key: _laterKey, value: _today);
   }
 }
+
+/// Reliz sahifasidagi tavsif va APK hajmi.
+class ReleaseInfo {
+  ReleaseInfo.fromJson(Map<String, dynamic> j)
+    : notes = _plain(j['body'] as String? ?? ''),
+      apkBytes =
+          (j['assets'] as List)
+                  .where((a) => (a['name'] as String).endsWith('.apk'))
+                  .firstOrNull?['size']
+              as int?;
+
+  final String notes;
+  final int? apkBytes;
+
+  /// Tavsif markdown'da yoziladi, ilovada oddiy matn bo'lib chiqadi.
+  static String _plain(String markdown) => markdown
+      .replaceAll(RegExp(r'\*\*|`|^#+ +', multiLine: true), '')
+      .replaceAll(RegExp(r'^[-*] +', multiLine: true), '• ')
+      .trim();
+}
+
+/// Faqat yangilash sahifasi ochilganda so'raladi: GitHub API'da limit bor
+/// (har IP uchun soatiga 60), mobil internetda bitta IP ko'pchilikniki.
+final releaseInfoProvider = FutureProvider.autoDispose
+    .family<ReleaseInfo, String>((ref, version) async {
+      final api = releasesUrl.replaceFirst(
+        'https://github.com/',
+        'https://api.github.com/repos/',
+      );
+      final res = await ref
+          .read(updateDioProvider)
+          .get<String>(
+            '$api/tags/v$version',
+            options: Options(responseType: ResponseType.plain),
+          );
+      return ReleaseInfo.fromJson(
+        jsonDecode(res.data!) as Map<String, dynamic>,
+      );
+    });
+
+String formatMb(int bytes) => '${(bytes / 1024 / 1024).round()}';
 
 typedef ApkDownload = Future<String> Function(
   String version, {

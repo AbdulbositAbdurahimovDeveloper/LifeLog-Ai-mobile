@@ -9,6 +9,8 @@ import '../../core/ui.dart';
 import '../../core/widgets.dart';
 import '../admin/admin_screen.dart';
 import '../auth/auth_controller.dart';
+import '../update/update.dart';
+import '../update/update_page.dart';
 import 'onboarding_screen.dart';
 import 'profile.dart';
 import 'profile_forms.dart';
@@ -37,6 +39,7 @@ class ProfileScreen extends ConsumerWidget {
     if (me == null) return const SizedBox.shrink();
     final name = (me.firstName ?? '').isEmpty ? 'Foydalanuvchi' : me.firstName!;
     final limits = ref.watch(limitsProvider).value;
+    final update = ref.watch(updateProvider);
 
     return AppPage(
       title: 'Profil',
@@ -133,6 +136,17 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
+        if (update != null) ...[
+          RowTile(
+            leading: const UpdateBadge(child: Icon(Icons.system_update)),
+            title: 'Ilovani yangilash',
+            subtitle: update.available
+                ? '${update.latest} versiyasi chiqdi'
+                : "${update.installed}, eng yangisi",
+            onTap: () => _open(context, const UpdatePage()),
+          ),
+          const SizedBox(height: 12),
+        ],
         RowTile(
           leading: const Icon(Icons.lock_outline),
           title: 'Xavfsizlik',

@@ -13,6 +13,7 @@ import '../meals/add_meal.dart';
 import '../profile/onboarding_screen.dart';
 import '../profile/profile.dart';
 import '../profile/profile_screen.dart';
+import '../update/update_page.dart';
 import '../weight/weight_screen.dart';
 
 /// Asosiy qobiq: to'rt bo'lim va o'rtada bosh barmoq yetadigan "+" tugmasi.
@@ -156,7 +157,10 @@ class _BottomBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 2,
                 children: [
-                  Icon(on ? active : icon, color: color),
+                  if (index == 3)
+                    UpdateBadge(child: Icon(on ? active : icon, color: color))
+                  else
+                    Icon(on ? active : icon, color: color),
                   Text(
                     label,
                     maxLines: 1,
