@@ -63,16 +63,18 @@ Hozir do'konlarga pul to'lanmaydi, ilova do'konsiz tarqatiladi. Keyin pul to'lan
 - Imzolash uchun **alohida** Apple ID ishlatiladi. xcross hujjatiga ko'ra Apple bunday akkauntni bloklashi mumkin. Keyin rasmiy akkaunt bo'ladigan Apple ID bu ishga berilmaydi.
 
 ### Yangi versiya xabari
-Ilova ochilganda GitHub Releases'dagi `version.json` ni o'qiydi:
+2026-12-30 da kelishilgan. Ilova ochilganda va unga qaytilganda eng oxirgi GitHub relizidagi `version.json` ni o'qiydi:
 
 ```json
-{ "latest": "1.1.0", "minSupported": "1.0.0", "url": "https://...", "notes": "Nima yangi" }
+{ "latest": "0.5.0", "minSupported": "0.4.0" }
 ```
 
-- `latest` kattaroq: yopib qo'yish mumkin bo'lgan xabar. Android'da "Yuklab olish" havolani brauzerda ochadi, iPhone'da faqat matn chiqadi.
 - O'rnatilgan versiya `minSupported` dan past: yopib bo'lmaydigan ekran.
-- Fayl o'qilmasa, ilova jim davom etadi.
-- Do'kon versiyasida bu qism yig'ish sozlamasi bilan o'chiriladi.
+- Faqat `latest` dan past: "Keyinroq" bilan yopiladigan tavsiya, ertasigacha qayta chiqmaydi.
+- "Yangilash" APK ni ilova ichida yuklaydi va Android'ning o'rnatish oynasini ochadi. Yuklanmasa, brauzer havolasi chiqadi.
+- Fayl o'qilmasa, ilova jim davom etadi. iPhone'da ekran chiqmaydi.
+- Raqam backend'da emas: server manzili o'zgarganda (0.3.2) ham eski ilova xabarni olishi kerak.
+- Do'kon versiyasida bu qism olib tashlanadi: Google Play o'zini yangilaydigan ilovani qabul qilmaydi.
 
 ## 5. Ekranlar
 

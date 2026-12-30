@@ -1,0 +1,147 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:clock/clock.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Sayt va bot ham APK ni shu yerdan oladi. Sinov uchun: --dart-define=RELEASES_URL=...
+const releasesUrl = String.fromEnvironment(
+  'RELEASES_URL',
+  defaultValue: 'https://github.com/AbdulbositAbdurahimovDeveloper/LifeLog-Ai-mobile/releases',
+);
+
+const _channel = MethodChannel('uz.abdulbosit.calorie/update');
+
+class AppUpdate {
+  const AppUpdate({
+    required this.installed,
+    required this.latest,
+    required this.required,
+  });
+
+  final String installed, latest;
+
+  /// O'rnatilgan versiya server bilan endi ishlay olmaydi.
+  final bool required;
+}
+
+/// "0.9.0" < "0.10.0". Boshqa ko'rinishdagi yozuv [FormatException] beradi.
+bool isOlder(String a, String b) {
+  final x = _numbers(a), y = _numbers(b);
+  for (var i = 0; i < 3; i++) {
+    if (x[i] != y[i]) return x[i] < y[i];
+  }
+  return false;
+}
+
+List<int> _numbers(String version) {
+  final m = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version);
+  if (m == null) throw FormatException('Versiya', version);
+  return [for (var i = 1; i <= 3; i++) int.parse(m[i]!)];
+}
+
+final updateDioProvider = Provider(
+  (_) => Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+    ),
+  ),
+);
+
+/// `null`: yangilash kerak emas yoki buni bilib bo'lmadi.
+final updateProvider = NotifierProvider<UpdateController, AppUpdate?>(
+  UpdateController.new,
+);
+
+class UpdateController extends Notifier<AppUpdate?> {
+  static const _laterKey = 'updateLater';
+  static const _storage = FlutterSecureStorage();
+
+  static String get _today => clock.now().toIso8601String().substring(0, 10);
+
+  @override
+  AppUpdate? build() {
+    check();
+    return null;
+  }
+
+  Future<void> check() async {
+    try {
+      final info = await _channel.invokeMapMethod<String, String>('info');
+      final res = await ref
+          .read(updateDioProvider)
+          .get<String>(
+            '$releasesUrl/latest/download/version.json',
+            options: Options(responseType: ResponseType.plain),
+          );
+      final json = jsonDecode(res.data!) as Map<String, dynamic>;
+      final installed = info!['version']!;
+      final latest = json['latest'] as String;
+      AppUpdate? found;
+      if (isOlder(installed, latest)) {
+        final required = isOlder(installed, json['minSupported'] as String);
+        if (required || await _storage.read(key: _laterKey) != _today) {
+          found = AppUpdate(
+            installed: installed,
+            latest: latest,
+            required: required,
+          );
+        }
+      }
+      if (ref.mounted) state = found;
+    } on MissingPluginException {
+      // iPhone: ilova o'zini yangilay olmaydi
+    } catch (e) {
+      // Internet yo'q yoki fayl buzuq: ilova ishlayveradi
+      debugPrint('Yangi versiya tekshirilmadi: $e');
+    }
+  }
+
+  /// Tavsiya ertasigacha qayta chiqmaydi.
+  void later() {
+    state = null;
+    _storage.write(key: _laterKey, value: _today);
+  }
+}
+
+typedef ApkDownload = Future<String> Function(
+  String version, {
+  ProgressCallback? onProgress,
+  CancelToken? cancel,
+});
+
+/// APK ni yuklab, telefondagi yo'lini qaytaradi.
+final apkDownloadProvider = Provider<ApkDownload>(
+  (ref) => (version, {onProgress, cancel}) async {
+    final info = await _channel.invokeMapMethod<String, String>('info');
+    final dir = Directory(info!['dir']!);
+    final name = 'KaloriyaAI-$version.apk';
+    final file = File('${dir.path}/$name');
+    // O'rnatish bekor qilingan bo'lsa, ikkinchi marta yuklanmaydi
+    if (await file.exists()) return file.path;
+    // Oldingi versiyalar joy egallab turmasin
+    if (await dir.exists()) await dir.delete(recursive: true);
+    await dir.create(recursive: true);
+    // Chala fayl tayyor deb olinmasligi uchun nomi oxirida beriladi
+    final part = '${file.path}.part';
+    await ref
+        .read(updateDioProvider)
+        .download(
+          '$releasesUrl/download/v$version/$name',
+          part,
+          onReceiveProgress: onProgress,
+          cancelToken: cancel,
+        );
+    await File(part).rename(file.path);
+    return file.path;
+  },
+);
+
+/// Tizimning o'rnatish oynasini ochadi.
+Future<void> installApk(String path) =>
+    _channel.invokeMethod<void>('install', path);

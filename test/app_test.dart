@@ -1,8 +1,8 @@
 import 'package:calorie/core/api_client.dart';
 import 'package:calorie/core/api_error.dart';
+import 'package:calorie/core/open_url.dart';
 import 'package:calorie/core/token_store.dart';
 import 'package:calorie/features/auth/google.dart';
-import 'package:calorie/features/auth/telegram_code_view.dart';
 import 'package:calorie/main.dart';
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:dio/dio.dart';

@@ -3,20 +3,14 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
 import '../../core/api_error.dart';
 import '../../core/format.dart';
+import '../../core/open_url.dart';
 import '../../core/widgets.dart';
 import 'auth_controller.dart';
 import 'verify_code_view.dart';
-
-/// Havolani ilovadan tashqarida ochadi. `false`: ochadigan ilova yo'q.
-final openUrlProvider = Provider<Future<bool> Function(Uri)>(
-  (ref) =>
-      (url) => launchUrl(url, mode: LaunchMode.externalApplication),
-);
 
 /// Serverda ochilgan so'rov: botni shu havola bilan ochgan odamga kod keladi.
 class TelegramLogin {

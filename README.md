@@ -56,3 +56,26 @@ flutter build apk --release --split-per-abi --target-platform android-arm64
 
 Imzo: `android/key.properties` (git'ga kirmaydi) bo'lsa, release APK doimiy kalit bilan imzolanadi;
 bo'lmasa sinov kaliti bilan. Kalit faylini va parolini zaxiralab qo'ying.
+
+## Reliz chiqarish
+
+Ilova yangi versiyani GitHub relizidagi `version.json` dan biladi va APK ni o'sha relizdan o'zi yuklaydi
+(`lib/features/update`, faqat Android).
+
+1. **Eski ilova yangi server bilan ishlaydimi?** Ishlasa, `version.json` dagi `minSupported` ga tegilmaydi:
+   eski ilovalarga yopsa bo'ladigan tavsiya chiqadi. Ishlamasa (API'dan maydon o'chgan, nomi yoki manzili o'zgargan),
+   `minSupported` ga ishlay oladigan eng eski versiya yoziladi: undan pastdagilarga yopilmaydigan ekran chiqadi.
+2. `pubspec.yaml` dagi `version` (`+` dan keyingi son ham) va `version.json` dagi `latest` ko'tariladi.
+   Ular mos kelmasa, `flutter test` yiqiladi.
+3. API buziladigan bo'lsa, avval yangi server ishga tushiriladi, keyin darhol reliz chiqariladi.
+4. APK yig'iladi (yuqoridagi buyruq) va reliz ochiladi. Teg `v0.4.0`, fayl `KaloriyaAI-0.4.0.apk` ko'rinishida
+   bo'lishi shart, ilova havolani shundan tuzadi:
+
+```bash
+V=$(jq -r .latest version.json)
+cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "build/KaloriyaAI-$V.apk"
+gh release create "v$V" "build/KaloriyaAI-$V.apk" version.json --title "Kaloriya AI $V" --notes "Nima yangi"
+```
+
+`version.json` har relizga qo'shiladi. Qo'shilmasa, ilovalar yangi versiyani ko'rmaydi.
+Chegarani relizdan keyin ko'tarish: faylni tuzatib, `gh release upload "v$V" version.json --clobber`.

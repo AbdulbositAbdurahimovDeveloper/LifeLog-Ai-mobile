@@ -8,6 +8,7 @@ import 'core/widgets.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/update/update_screen.dart';
 
 void main() {
   // Xatoda o'zi qayta urinmaydi: odam "Qayta urinish" ni bosadi
@@ -39,7 +40,7 @@ class _CalorieAppState extends ConsumerState<CalorieApp> {
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
-      home: const _Home(),
+      home: const UpdateGate(child: _Home()),
     );
   }
 }
