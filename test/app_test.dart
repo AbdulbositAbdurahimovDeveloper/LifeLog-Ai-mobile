@@ -972,6 +972,31 @@ void main() {
     expect(find.text('Qancha yedingiz?'), findsOneWidget);
   }, variant: phones);
 
+  // Fonni har kadrda qayta xiralashtirish Android'da ilovani qotiradi
+  testWidgets("shisha: Android'da xiralashtirish qatlami yo'q", (tester) async {
+    phone(tester, size: const Size(430, 800));
+    await start(tester, signedIn: true);
+    void expectNoBlur() => expect(find.byType(BackdropFilter), findsNothing);
+    for (final tab in [1, 2, 3]) {
+      await tapTab(tester, tab);
+      expectNoBlur();
+    }
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expectNoBlur();
+    await tester.tap(find.byType(GlassFanButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expectNoBlur();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yozish'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expectNoBlur();
+    await tester.pumpAndSettle();
+    expectNoBlur();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('shisha: "+" menyusi × va tashqariga bosib yopiladi', (
     tester,
   ) async {

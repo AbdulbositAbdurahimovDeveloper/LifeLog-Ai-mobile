@@ -4,3 +4,6 @@ import 'package:flutter/foundation.dart';
 bool get liquidGlass =>
     defaultTargetPlatform == TargetPlatform.iOS ||
     defaultTargetPlatform == TargetPlatform.android;
+
+/// Android'da shishaning yengil turi: arzonroq telefonda ham qotmasin.
+bool get lightGlass => defaultTargetPlatform == TargetPlatform.android;

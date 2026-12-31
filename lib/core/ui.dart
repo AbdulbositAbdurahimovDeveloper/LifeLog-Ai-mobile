@@ -58,7 +58,8 @@ Future<T?> showSheet<T>(
     ],
   );
 
-  if (liquidGlass) return showGlassSheet<T>(context, body);
+  // Paket varag'i va dialogi ham qatlamli: Android'da oddiysi silliqroq
+  if (liquidGlass && !lightGlass) return showGlassSheet<T>(context, body);
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -86,7 +87,7 @@ Future<bool> confirmDialog(
   required String action,
   bool danger = false,
 }) async {
-  if (liquidGlass) {
+  if (liquidGlass && !lightGlass) {
     return showGlassConfirm(
       context,
       title: title,
@@ -100,19 +101,48 @@ Future<bool> confirmDialog(
         builder: (context) => AlertDialog(
           title: Text(title),
           content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Bekor qilish'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: danger
-                  ? TextButton.styleFrom(foregroundColor: context.colors.danger)
-                  : null,
-              child: Text(action),
-            ),
-          ],
+          shape: lightGlass ? tileShape : null,
+          actionsPadding: lightGlass
+              ? const EdgeInsets.fromLTRB(20, 0, 20, 20)
+              : null,
+          actions: lightGlass
+              ? [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
+                    children: [
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        style: danger
+                            ? FilledButton.styleFrom(
+                                backgroundColor: context.colors.danger,
+                                foregroundColor: context.colors.bg,
+                              )
+                            : null,
+                        child: Text(action),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Bekor qilish'),
+                      ),
+                    ],
+                  ),
+                ]
+              : [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Bekor qilish'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    style: danger
+                        ? TextButton.styleFrom(
+                            foregroundColor: context.colors.danger,
+                          )
+                        : null,
+                    child: Text(action),
+                  ),
+                ],
         ),
       ) ??
       false;

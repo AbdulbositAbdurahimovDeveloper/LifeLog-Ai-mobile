@@ -4,6 +4,8 @@ Sana: 2026-12-31. Holat: tasdiqlangan (suhbatda).
 
 **Yangilanish (0.5.0):** iPhone'da ma'qul kelgach, shu ko'rinish Android'da ham yoqildi (`liquidGlass`). Android'ning uchta tizim tugmasi panel va varaq ostida qolmaydi. Quyidagi "Android o'zgarmaydi" 0.5.0 gacha edi.
 
+**Yangilanish (0.5.1):** paketning paneli, varag'i va dialogi Android'da qotardi. Endi Android ularni oddiy shakllar bilan o'zi chizadi (`lightGlass`), xiralashtirish yo'q. iPhone'da paketniki qoladi.
+
 ## Nima va nega
 iPhone'da ilova Android ilovasiga o'xshab turardi: tekis taxta panel, Material ikonka va dialoglar, blur yo'q. Maqsad: hamma ekran iPhone'da Apple'ning Liquid Glass uslubida, silliq va shaffof.
 

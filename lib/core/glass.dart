@@ -15,6 +15,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/icons.dart';
+import '../app/platform.dart';
 import '../app/theme.dart';
 
 /// Liquid Glass qismlari. Faqat `liquidGlass` bo'lganda ishlatiladi.
@@ -30,10 +31,16 @@ Future<void> prepareGlass() async {
   await LiquidGlassWidgets.initialize();
 }
 
-/// Ilova ildizi: sekin telefonda shisha sifati o'zi pasayadi.
+/// Android'da xiralashtirish o'rniga quyuqroq rang: orqadagi matn yozuvga
+/// xalaqit bermasin.
+const _lightOpacity = .97;
+
+/// Ilova ildizi. iPhone'da to'liq shisha, qiynalsa sifati o'zi pasayadi.
+/// Android'da panel, tugma va varaqlarni o'zimiz chizamiz, paketdan faqat
+/// kalit qoladi: shadersiz va sifat o'lchagichsiz.
 Widget glassRoot(Widget app) => LiquidGlassWidgets.wrap(
-  theme: const GlassThemeData.ios27(),
-  adaptiveQuality: true,
+  theme: lightGlass ? GlassThemeData.minimal() : const GlassThemeData.ios27(),
+  adaptiveQuality: !lightGlass,
   brightnessResolver: Theme.maybeBrightnessOf,
   child: app,
 );
@@ -103,25 +110,31 @@ class GlassTabs extends StatelessWidget {
             // Panel balandligi qotib turadi: yozuv undan toshib ketmasin
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.2,
-              child: GlassTabBar.bottom(
-                horizontalPadding: 0,
-                verticalPadding: 8,
-                selectedIndex: selected,
-                onTabSelected: onSelect,
-                selectedIconColor: c.link,
-                selectedLabelColor: c.link,
-                unselectedIconColor: c.ink,
-                unselectedLabelColor: c.ink,
-                textStyle: const TextStyle(fontFamily: 'Inter'),
-                tabs: [
-                  for (final item in items)
-                    GlassTab(
-                      icon: item.icon,
-                      activeIcon: item.activeIcon,
-                      label: item.label,
+              child: lightGlass
+                  ? _LightTabBar(
+                      items: items,
+                      selected: selected,
+                      onSelect: onSelect,
+                    )
+                  : GlassTabBar.bottom(
+                      horizontalPadding: 0,
+                      verticalPadding: 8,
+                      selectedIndex: selected,
+                      onTabSelected: onSelect,
+                      selectedIconColor: c.link,
+                      selectedLabelColor: c.link,
+                      unselectedIconColor: c.ink,
+                      unselectedLabelColor: c.ink,
+                      textStyle: const TextStyle(fontFamily: 'Inter'),
+                      tabs: [
+                        for (final item in items)
+                          GlassTab(
+                            icon: item.icon,
+                            activeIcon: item.activeIcon,
+                            label: item.label,
+                          ),
+                      ],
                     ),
-                ],
-              ),
             ),
           ),
           if (action != null) ...[const SizedBox(width: 8), action!],
@@ -155,21 +168,193 @@ class GlassCircleButton extends StatelessWidget {
   final double iconAngle;
 
   @override
-  Widget build(BuildContext context) => GlassButton.custom(
-    label: label,
-    onTap: onPressed,
-    width: size,
-    height: size,
-    shape: const LiquidOval(),
-    useOwnLayer: true,
-    style: prominent ? GlassButtonStyle.prominent : GlassButtonStyle.filled,
-    tintColor: prominent ? AppColors.accent : null,
-    child: Transform.rotate(
+  Widget build(BuildContext context) {
+    final icon = Transform.rotate(
       angle: iconAngle,
       child: Icon(
-        icon,
+        this.icon,
         size: size * .48,
         color: prominent ? AppColors.onAccent : color ?? context.colors.ink,
+      ),
+    );
+    if (lightGlass) {
+      return _LightCircle(
+        label: label,
+        size: size,
+        color: prominent ? AppColors.accent : null,
+        onPressed: onPressed,
+        child: icon,
+      );
+    }
+    return GlassButton.custom(
+      label: label,
+      onTap: onPressed,
+      width: size,
+      height: size,
+      shape: const LiquidOval(),
+      useOwnLayer: true,
+      style: prominent ? GlassButtonStyle.prominent : GlassButtonStyle.filled,
+      tintColor: prominent ? AppColors.accent : null,
+      child: icon,
+    );
+  }
+}
+
+/// Yengil shishaning sirti: xira fon o'rniga deyarli shaffof bo'lmagan rang,
+/// tepasidan tushgan yorug'lik va yupqa hoshiya. Bitta shakl, qatlamsiz.
+Decoration _lightSurface(BuildContext context, {Color? color}) {
+  final c = context.colors;
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final base = color ?? Color.alphaBlend(c.card, c.bg);
+  final shine = Colors.white.withValues(alpha: dark && color == null ? .1 : .3);
+  return ShapeDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.alphaBlend(shine, base).withValues(alpha: _lightOpacity),
+        base.withValues(alpha: _lightOpacity),
+      ],
+    ),
+    shape: StadiumBorder(side: BorderSide(color: dark ? c.border : c.hairline)),
+  );
+}
+
+/// Android'dagi pastki panel. Paketniki har kadrda bir necha qatlam chizadi:
+/// zaif grafikada butun ekrandan ham uch baravar qimmat edi.
+class _LightTabBar extends StatelessWidget {
+  const _LightTabBar({
+    required this.items,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<GlassTabItem> items;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      height: 62,
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(4),
+      decoration: _lightSurface(context),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedAlign(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 320),
+            curve: Curves.easeOutBack,
+            alignment: Alignment(-1 + 2 * selected / (items.length - 1), 0),
+            child: FractionallySizedBox(
+              widthFactor: 1 / items.length,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: c.hairline,
+                  shape: const StadiumBorder(),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (final (i, item) in items.indexed)
+                Expanded(child: _tab(context, i, item)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(BuildContext context, int index, GlassTabItem item) {
+    final active = index == selected;
+    final color = active ? context.colors.link : context.colors.ink;
+    return Semantics(
+      button: true,
+      selected: active,
+      inMutuallyExclusiveGroup: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onSelect(index),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconTheme.merge(
+              data: IconThemeData(color: color, size: 24),
+              child: active ? item.activeIcon : item.icon,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                height: 1.2,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Android'dagi dumaloq tugma: bosilganda sal kattalashadi.
+class _LightCircle extends StatefulWidget {
+  const _LightCircle({
+    required this.label,
+    required this.size,
+    required this.color,
+    required this.onPressed,
+    required this.child,
+  });
+
+  final String label;
+  final double size;
+  final Color? color;
+  final VoidCallback onPressed;
+  final Widget child;
+
+  @override
+  State<_LightCircle> createState() => _LightCircleState();
+}
+
+class _LightCircleState extends State<_LightCircle> {
+  bool _down = false;
+
+  void _press(bool down) => setState(() => _down = down);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: widget.label,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onPressed,
+      onTapDown: (_) => _press(true),
+      onTapUp: (_) => _press(false),
+      onTapCancel: () => _press(false),
+      child: AnimatedScale(
+        scale: _down ? 1.08 : 1,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        child: Container(
+          width: widget.size,
+          height: widget.size,
+          alignment: Alignment.center,
+          decoration: _lightSurface(context, color: widget.color),
+          child: widget.child,
+        ),
       ),
     ),
   );
@@ -318,6 +503,17 @@ class _GlassFanState extends State<_GlassFan> {
     final end = 148 - 58 * index / last;
     final angle = (end + (205 - end) * turn) * pi / 180;
     final center = Offset(cos(angle), -sin(angle)) * (_radius * out);
+    final leaving = picked ? widget.animation : kAlwaysCompleteAnimation;
+    final circle = Transform.scale(
+      scale: .35 + .65 * out,
+      child: GlassCircleButton(
+        icon: item.icon,
+        label: item.label,
+        size: _size,
+        iconAngle: -1.5 * pi * turn,
+        onPressed: () => _pick(index),
+      ),
+    );
     return Positioned(
       right: widget.inset.dx - center.dx - _cell / 2,
       bottom: widget.inset.dy - center.dy - _size / 2 - _labelHeight,
@@ -325,19 +521,10 @@ class _GlassFanState extends State<_GlassFan> {
       height: _size + _labelHeight,
       child: Column(
         children: [
-          GlassMaterializeTransition(
-            animation: picked ? widget.animation : kAlwaysCompleteAnimation,
-            child: Transform.scale(
-              scale: .35 + .65 * out,
-              child: GlassCircleButton(
-                icon: item.icon,
-                label: item.label,
-                size: _size,
-                iconAngle: -1.5 * pi * turn,
-                onPressed: () => _pick(index),
-              ),
-            ),
-          ),
+          if (lightGlass)
+            FadeTransition(opacity: leaving, child: circle)
+          else
+            GlassMaterializeTransition(animation: leaving, child: circle),
           Expanded(
             child: Opacity(
               opacity: const Interval(.6, 1).transform(value),
@@ -471,22 +658,25 @@ class GlassPageBar extends StatelessWidget {
               final t = ((value - start) / 24).clamp(0.0, 1.0);
               // Tepada turganda blur umuman chizilmaydi
               if (t == 0) return const SizedBox.shrink();
+              final bar = DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor.withValues(
+                    alpha: (lightGlass ? _lightOpacity : .45) * t,
+                  ),
+                  border: Border(
+                    bottom: BorderSide(
+                      width: 0,
+                      color: c.hairline.withValues(alpha: c.hairline.a * t),
+                    ),
+                  ),
+                ),
+                child: Opacity(opacity: t, child: title),
+              );
+              if (lightGlass) return bar;
               return ClipRect(
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 18 * t, sigmaY: 18 * t),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).scaffoldBackgroundColor
-                          .withValues(alpha: .45 * t),
-                      border: Border(
-                        bottom: BorderSide(
-                          width: 0,
-                          color: c.hairline.withValues(alpha: c.hairline.a * t),
-                        ),
-                      ),
-                    ),
-                    child: Opacity(opacity: t, child: title),
-                  ),
+                  child: bar,
                 ),
               );
             },
