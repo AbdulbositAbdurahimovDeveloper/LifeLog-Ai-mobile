@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/data.dart';
 import '../../core/ui.dart';
+import '../notifications/notification_bell.dart';
 import 'admin_data.dart';
 import 'user_screen.dart';
 
@@ -18,6 +19,7 @@ class _JournalTabState extends ConsumerState<JournalTab> {
 
   @override
   Widget build(BuildContext context) => AppPage(
+    actions: const [NotificationBell()],
     title: 'Jurnal',
     onRefresh: () async => ref.read(revisionProvider.notifier).bump(),
     children: [

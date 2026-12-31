@@ -171,6 +171,22 @@ void main() {
     });
   });
 
+  testWidgets("\"Keyinroq\" dan keyin o'sha kuni chiqqan yangi versiya ko'rinadi", (
+    tester,
+  ) async {
+    release('0.5.0', '0.4.0');
+    await start(tester);
+    await tester.tap(later);
+    await tester.pumpAndSettle();
+    await start(tester);
+    expect(update, findsNothing);
+
+    release('0.6.0', '0.4.0');
+    await start(tester);
+    expect(find.text('0.4.0 → 0.6.0'), findsOneWidget);
+    expect(update, findsOneWidget);
+  });
+
   testWidgets('"Keyinroq" majburiy yangilashni yashirmaydi', (tester) async {
     release('0.5.0', '0.4.0');
     await start(tester);

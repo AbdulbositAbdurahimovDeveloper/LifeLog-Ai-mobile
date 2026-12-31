@@ -33,7 +33,7 @@ class AppUpdate {
   /// O'rnatilgan versiya server bilan endi ishlay olmaydi.
   final bool required;
 
-  /// Bugun "Keyinroq" bosilgan: ekran chiqmaydi, Profil'da belgi turadi.
+  /// Bugun shu versiyaga "Keyinroq" bosilgan: ekran chiqmaydi, Profil'da belgi turadi.
   final bool later;
 
   bool get available => isOlder(installed, latest);
@@ -74,7 +74,9 @@ class UpdateController extends Notifier<AppUpdate?> {
   static const _laterKey = 'updateLater';
   static const _storage = FlutterSecureStorage();
 
-  static String get _today => clock.now().toIso8601String().substring(0, 10);
+  /// Sana va versiya: o'sha kuni undan yangisi chiqsa, ekran yana ko'rinadi.
+  static String _laterMark(String latest) =>
+      '${clock.now().toIso8601String().substring(0, 10)} $latest';
 
   @override
   AppUpdate? build() {
@@ -101,7 +103,7 @@ class UpdateController extends Notifier<AppUpdate?> {
         required:
             isOlder(installed, latest) &&
             isOlder(installed, json['minSupported'] as String),
-        later: await _storage.read(key: _laterKey) == _today,
+        later: await _storage.read(key: _laterKey) == _laterMark(latest),
       );
       if (ref.mounted) state = found;
     } catch (e) {
@@ -110,7 +112,7 @@ class UpdateController extends Notifier<AppUpdate?> {
     }
   }
 
-  /// Tavsiya ertasigacha qayta chiqmaydi.
+  /// Shu versiya haqidagi tavsiya ertasigacha qayta chiqmaydi.
   void later() {
     final u = state!;
     state = AppUpdate(
@@ -119,7 +121,7 @@ class UpdateController extends Notifier<AppUpdate?> {
       required: u.required,
       later: true,
     );
-    _storage.write(key: _laterKey, value: _today);
+    _storage.write(key: _laterKey, value: _laterMark(u.latest));
   }
 }
 

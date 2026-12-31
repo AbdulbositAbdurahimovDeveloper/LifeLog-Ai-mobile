@@ -6,52 +6,15 @@ import '../../app/theme.dart';
 import '../../core/api_client.dart';
 import '../../core/data.dart';
 import '../../core/format.dart';
+import '../../core/pickers.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
 import 'profile.dart';
 
-typedef _Number = ({
-  String field,
-  String title,
-  String unit,
-  double min,
-  double max,
-  double start,
-  double step,
-  bool whole,
-});
-
-const _numbers = <int, _Number>{
-  1: (
-    field: 'age',
-    title: 'Yoshingiz nechada?',
-    unit: 'yosh',
-    min: 5,
-    max: 100,
-    start: 25,
-    step: 1,
-    whole: true,
-  ),
-  2: (
-    field: 'heightCm',
-    title: "Bo'yingiz qancha?",
-    unit: 'sm',
-    min: 100,
-    max: 250,
-    start: 170,
-    step: 1,
-    whole: true,
-  ),
-  3: (
-    field: 'weightKg',
-    title: 'Hozirgi vazningiz?',
-    unit: 'kg',
-    min: 25,
-    max: 300,
-    start: 70,
-    step: .5,
-    whole: false,
-  ),
+const _numbers = {
+  1: (field: 'age', title: 'Yoshingiz nechada?'),
+  2: (field: 'heightCm', title: "Bo'yingiz qancha?"),
+  3: (field: 'weightKg', title: 'Hozirgi vazningiz?'),
 };
 
 /// Birinchi kirish: bir ekranda bitta savol, oxirida kunlik norma.
@@ -69,7 +32,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   int _step = 0;
   bool _busy = false;
-  String? _error;
   late final Map<String, Object?> _answers = {
     'sex': widget.profile.sex,
     'age': widget.profile.age,
@@ -78,42 +40,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     'activity': widget.profile.activity,
     'goal': widget.profile.goal,
   };
-  final _text = TextEditingController();
 
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  void _open(int step) {
-    final number = _numbers[step];
-    if (number != null) {
-      final value = _answers[number.field] as num?;
-      _text.text = value == null ? '' : formatNumber(value);
-    }
-    setState(() {
-      _step = step;
-      _error = null;
-    });
-  }
-
-  void _nextNumber(_Number q) {
-    final n = parseNumber(_text.text);
-    if (n == null ||
-        n < q.min ||
-        n > q.max ||
-        (q.whole && n != n.roundToDouble())) {
-      setState(
-        () => _error =
-            '${formatNumber(q.min)} dan ${formatNumber(q.max)} gacha son kiriting',
-      );
-      return;
-    }
-    _answers[q.field] = q.whole ? n.round() : n;
-    FocusScope.of(context).unfocus();
-    _open(_step + 1);
-  }
+  void _open(int step) => setState(() {
+    _step = step;
+    // Surilmasa ham ekrandagi son javob bo'ladi
+    final field = _numbers[step]?.field;
+    if (field != null) _answers[field] ??= bodyNumbers[field]!.start.round();
+  });
 
   Future<void> _choose(String field, String value) async {
     setState(() => _answers[field] = value);
@@ -167,7 +100,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             if (number != null)
               PrimaryButton(
                 label: 'Davom etish',
-                onPressed: () => _nextNumber(number),
+                onPressed: () => _open(_step + 1),
               ),
             if (_step == 0)
               TextButton(
@@ -186,16 +119,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           const SizedBox(height: 32),
           if (number != null) ...[
-            Text(number.title, style: context.text.titleLarge),
+            Text(
+              number.title,
+              textAlign: TextAlign.center,
+              style: context.text.titleLarge,
+            ),
             const SizedBox(height: 20),
-            NumberStepper(
-              label: number.unit,
-              controller: _text,
-              step: number.step,
-              min: number.min,
-              max: number.max,
-              start: number.start,
-              error: _error,
+            NumberPicker(
+              key: ValueKey(number.field),
+              spec: bodyNumbers[number.field]!,
+              value: _answers[number.field] as num,
+              onChanged: (v) => setState(() => _answers[number.field] = v),
             ),
           ] else if (_step == 0)
             ..._choices('Jinsingiz?', 'sex', sexLabels)

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
 import '../../core/data.dart';
+import '../../core/pickers.dart';
 
 const sexLabels = {'MALE': 'Erkak', 'FEMALE': 'Ayol'};
 const goalLabels = {
@@ -23,6 +24,51 @@ const activityHints = {
   'ACTIVE': 'Haftada 6-7 marta mashq',
   'VERY_ACTIVE': 'Og\'ir jismoniy ish yoki kuniga 2 mashq',
 };
+
+/// Server qabul qiladigan chegaralar bilan.
+const bodyNumbers = <String, NumberSpec>{
+  'age': (
+    kind: PickerKind.wheel,
+    label: 'Yosh',
+    unit: 'yosh',
+    min: 5,
+    max: 100,
+    start: 25,
+    step: 1,
+    major: 10,
+  ),
+  'heightCm': (
+    kind: PickerKind.height,
+    label: "Bo'y",
+    unit: 'sm',
+    min: 100,
+    max: 250,
+    start: 170,
+    step: 1,
+    major: 10,
+  ),
+  'weightKg': (
+    kind: PickerKind.ruler,
+    label: 'Vazn',
+    unit: 'kg',
+    min: 25,
+    max: 300,
+    start: 70,
+    step: .1,
+    major: 10,
+  ),
+};
+
+const NumberSpec targetNumber = (
+  kind: PickerKind.ruler,
+  label: 'Kunlik norma',
+  unit: 'kcal',
+  min: 800,
+  max: 6000,
+  start: 2000,
+  step: 10,
+  major: 10,
+);
 
 class Profile {
   Profile.fromJson(Map<String, dynamic> j)

@@ -9,6 +9,7 @@ import '../../core/api_error.dart';
 import '../../core/data.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
+import '../notifications/notification_bell.dart';
 import 'admin_data.dart';
 import 'user_screen.dart';
 
@@ -95,6 +96,7 @@ class _UsersTabState extends ConsumerState<UsersTab> {
   Widget build(BuildContext context) {
     ref.listen(revisionProvider, (_, _) => _load(reset: true));
     return AppPage(
+      actions: const [NotificationBell()],
       title: 'Foydalanuvchilar',
       subtitle: _total == 0 ? null : 'Jami: $_total ta',
       controller: _scroll,

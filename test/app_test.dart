@@ -1,11 +1,15 @@
+import 'package:calorie/app/theme.dart';
 import 'package:calorie/core/api_client.dart';
 import 'package:calorie/core/api_error.dart';
 import 'package:calorie/core/glass.dart';
 import 'package:calorie/core/open_url.dart';
+import 'package:calorie/core/pickers.dart';
 import 'package:calorie/core/token_store.dart';
+import 'package:calorie/core/ui.dart';
 import 'package:calorie/features/auth/google.dart';
 import 'package:calorie/features/day/history_screen.dart';
 import 'package:calorie/features/day/today_screen.dart';
+import 'package:calorie/features/notifications/notifications_screen.dart';
 import 'package:calorie/features/profile/profile_screen.dart';
 import 'package:calorie/features/profile/security_screen.dart';
 import 'package:calorie/features/push/push.dart';
@@ -17,10 +21,13 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoDatePicker, CupertinoIcons;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassModalSheet;
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_backend.dart';
@@ -223,6 +230,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Chizg'ich yoki ro'yxatni [value] gacha suradi.
+  Future<void> slide(WidgetTester tester, num value) async {
+    final picker = find.byType(NumberPicker);
+    final spec = tester.widget<NumberPicker>(picker).spec;
+    final gap = spec.kind == PickerKind.wheel ? 68.0 : 12.0;
+    tester
+        .state<ScrollableState>(
+          find.descendant(of: picker, matching: find.byType(Scrollable)),
+        )
+        .position
+        .jumpTo((value - spec.min) / spec.step * gap);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> fillLogin(WidgetTester tester) async {
     await tester.enterText(field('Email'), ' ali@example.com ');
     await tester.enterText(field('Parol'), 'password123');
@@ -300,9 +321,10 @@ void main() {
         '/profile': ProfileScreen,
         '/profile/security': SecurityScreen,
         '/android': UpdatePage,
+        '/notifications': NotificationsScreen,
       };
       // Yangi sahifa qo'shilsa, bu yerda ham ko'rinsin
-      expect({...screens.keys, '/notifications'}, appPages.keys.toSet());
+      expect(screens.keys.toSet(), appPages.keys.toSet());
 
       final push = FakePush();
       await start(tester, signedIn: true, push: push);
@@ -540,6 +562,7 @@ void main() {
         '/me/profile',
         '/days/today',
         '/days/week',
+        '/me/notifications/unread-count',
       ]),
     );
   });
@@ -718,12 +741,81 @@ void main() {
     await start(tester, signedIn: true);
     await tap(tester, find.text('Profil').last);
     await tap(tester, find.text('80 kg'));
-    await tester.enterText(field('Vazn'), '79,5');
+    await slide(tester, 79.5);
+    expect(find.textContaining('79,5 kg'), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
     await tap(tester, find.text("Yangi o'lchov"));
     await tap(tester, find.text('Xato yozgan edim'));
     await tap(tester, button('Saqlash'));
     final patch = backend.requests.firstWhere((r) => r.method == 'PATCH');
     expect(patch.data, {'weightKg': 79.5, 'weightIsNew': false});
+  });
+
+  testWidgets("profil: sonlar barmoq bilan suriladi, klaviatura chiqmaydi", (
+    tester,
+  ) async {
+    await start(tester, signedIn: true);
+    await tap(tester, find.text('Profil').last);
+    List<Object?> patches() => [
+      for (final r in backend.requests)
+        if (r.method == 'PATCH') r.data,
+    ];
+    num value() => tester.widget<NumberPicker>(find.byType(NumberPicker)).value;
+
+    // Tez surilganda ham chiziq ustida to'xtaydi
+    await tap(tester, find.text('80 kg'));
+    await tester.fling(find.byType(NumberPicker), const Offset(-120, 0), 1500);
+    await tester.pumpAndSettle();
+    final kg = value();
+    expect(kg, greaterThan(81));
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(NumberPicker),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    expect(position.pixels, moreOrLessEquals((kg - 25) * 120, epsilon: .5));
+    // Oxiridan o'tib ketmaydi
+    await slide(tester, 299.5);
+    await tester.fling(find.byType(NumberPicker), const Offset(-200, 0), 4000);
+    await tester.pumpAndSettle();
+    expect(value(), 300);
+    await tap(tester, button('Saqlash'));
+    expect(patches().last, {'weightKg': 300, 'weightIsNew': true});
+
+    await tap(tester, find.text("Bo'y"));
+    await tester.drag(find.byType(NumberPicker), const Offset(0, 100));
+    await tester.pumpAndSettle();
+    final cm = value();
+    expect(cm, inInclusiveRange(165, 170));
+    await tap(tester, button('Saqlash'));
+    expect(patches().last, {'heightCm': cm});
+
+    await tap(tester, find.text('Yosh'));
+    await tester.drag(find.byType(NumberPicker), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    final age = value();
+    expect(age, inInclusiveRange(26, 28));
+    // Ekran o'qigich bilan bittalab
+    final node = tester.getSemantics(find.bySemanticsLabel('Yosh').last);
+    expect(node.value, '$age yosh');
+    node.owner!.performAction(node.id, SemanticsAction.increase);
+    await tester.pumpAndSettle();
+    expect(value(), age + 1);
+    await tap(tester, button('Saqlash'));
+    expect(patches().last, {'age': age + 1});
+
+    // Norma chiziqqa tushmasa ham surilmaguncha o'zgarmaydi
+    await tap(tester, find.text("Normani o'zgartirish"));
+    await tap(tester, find.text('Avtomatik'));
+    await tap(tester, find.text("O'zim belgilayman"));
+    expect(value(), 2200);
+    await slide(tester, 1950);
+    expect(find.byType(EditableText), findsNothing);
+    await tap(tester, button('Saqlash'));
+    expect(patches().last, {'manualTarget': 1950});
   });
 
   testWidgets("birinchi kirish: so'rovnoma norma bilan tugaydi", (
@@ -740,12 +832,9 @@ void main() {
     );
     expect(find.text('Jinsingiz?'), findsOneWidget);
     await tap(tester, find.text('Erkak'));
-    for (final (label, value) in [
-      ('yosh', '25'),
-      ('sm', '175'),
-      ('kg', '80'),
-    ]) {
-      await tester.enterText(field(label), value);
+    // Yosh surilmaydi: ekranda turgan 25 olinadi
+    for (final value in [null, 175, 80]) {
+      if (value != null) await slide(tester, value);
       await tap(tester, button('Davom etish'));
     }
     await tap(tester, find.text("O'rtacha"));
@@ -953,6 +1042,136 @@ void main() {
     await tap(tester, find.text('Ism').last);
     expect(query(), containsPair('sort', 'name,asc'));
     expect(query(), containsPair('role', 'BLOCKED'));
+  });
+
+  group('xabarlar', () {
+    const list = '/me/notifications?page=0&size=20';
+    late int unread;
+    Map<String, Object?> notice(int id, {bool read = true, String? link}) => {
+      'id': id,
+      'type': id.isEven ? 'ANNOUNCEMENT' : 'DAILY_REMINDER',
+      'title': 'Xabar $id',
+      'body': 'Matn $id',
+      'link': link,
+      'read': read,
+      'createdAt': '2026-12-17T10:00:00Z',
+    };
+    ResponseBody page(List<Object> content, {int page = 0, int pages = 1}) =>
+        ok({'content': content, 'page': page, 'totalPages': pages});
+
+    setUp(() => unread = 0);
+    Future<void> open(
+      WidgetTester tester,
+      Map<String, ResponseBody Function()> overrides, {
+      Push? push,
+    }) => start(
+      tester,
+      signedIn: true,
+      push: push,
+      handler: withOverrides({
+        '/me/notifications/unread-count': () => ok({'count': unread}),
+        '/me/notifications/read': () {
+          unread = 0;
+          return ok(null);
+        },
+        ...overrides,
+      }),
+    );
+    final bell = find.byTooltip(RegExp('^Bildirishnomalar')).hitTestable();
+
+    testWidgets("soni ko'rinadi, ochilganda hammasi o'qilgan bo'ladi", (
+      tester,
+    ) async {
+      unread = 2;
+      await open(tester, {
+        list: () => page([
+          notice(3, read: false, link: '/history'),
+          notice(2, read: false),
+          notice(1, link: '/admin/users'),
+        ]),
+      });
+      expect(find.text('2').hitTestable(), findsOneWidget);
+      await tap(tester, bell);
+      expect(find.textContaining('Xabar 3'), findsOneWidget);
+      expect(backend.count('/me/notifications/read'), 1);
+      // Ro'yxat qayta yuklanmaydi: yangilari ajralib turadi
+      expect(backend.count(list), 1);
+      expect(find.bySemanticsLabel(RegExp('yangi')), findsWidgets);
+      // Faqat ilovada bor sahifaga havola bosiladi
+      expect(find.byIcon(CupertinoIcons.chevron_forward), findsOneWidget);
+
+      await tap(tester, find.textContaining('Xabar 3'));
+      expect(find.byType(HistoryScreen).hitTestable(), findsOneWidget);
+      expect(find.byType(NotificationsScreen), findsNothing);
+      expect(find.byTooltip('Bildirishnomalar').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets("pastga tushganda eskilari yuklanadi, takrori ko'rinmaydi", (
+      tester,
+    ) async {
+      await open(tester, {
+        list: () => page([for (var i = 40; i > 20; i--) notice(i)], pages: 2),
+        '/me/notifications?page=1&size=20': () =>
+            page([for (var i = 21; i > 10; i--) notice(i)], page: 1, pages: 2),
+      });
+      tester.view.physicalSize = const Size(500, 900);
+      await tester.pumpAndSettle();
+      await tap(tester, bell);
+      expect(backend.count('/me/notifications/read'), 0);
+      for (var i = 0; i < 4; i++) {
+        await tester.drag(
+          find.byType(Scrollable).hitTestable().first,
+          const Offset(0, -2000),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Xabar 11'), findsOneWidget);
+      expect(find.text('Xabar 21').evaluate().length, lessThan(2));
+      expect(backend.count('/me/notifications?page=1&size=20'), 1);
+    });
+
+    testWidgets("xatodan keyin qayta urinish, bo'sh ro'yxat", (tester) async {
+      var broken = true;
+      await open(tester, {
+        list: () => broken ? failure(500, 'INTERNAL_ERROR') : page([]),
+      });
+      await tap(tester, bell);
+      expect(find.text("Hozircha xabar yo'q"), findsNothing);
+      broken = false;
+      await tap(tester, find.text('Qayta urinish'));
+      expect(find.text("Hozircha xabar yo'q"), findsOneWidget);
+    });
+
+    testWidgets("ilova ochiq turganda kelgan push ko'rinadi va ochiladi", (
+      tester,
+    ) async {
+      final push = FakePush();
+      await open(tester, push: push, {
+        list: () => page([notice(9, read: unread == 0)]),
+      });
+      unread = 1;
+      push.received.add((title: 'Yangilik', body: 'Batafsil', link: null));
+      await tester.pumpAndSettle();
+      expect(find.text('Yangilik\nBatafsil'), findsOneWidget);
+      expect(
+        find.byTooltip('Bildirishnomalar, 1 ta yangi').hitTestable(),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Ochish'));
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+      expect(backend.count('/me/notifications/read'), 1);
+
+      // Sahifa ochiq turganda kelsa, ro'yxat o'zi yangilanadi
+      unread = 1;
+      push.received.add((title: 'Yana', body: '', link: '/weight'));
+      await tester.pumpAndSettle();
+      expect(backend.count(list), 2);
+      expect(backend.count('/me/notifications/read'), 2);
+      // 6 soniyadan keyin o'zi yopiladi
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Yana'), findsNothing);
+    });
   });
 
   group("admin: e'lon", () {
@@ -1316,6 +1535,69 @@ void main() {
   }, variant: phones);
 
   // Fonni har kadrda qayta xiralashtirish Android'da ilovani qotiradi
+  testWidgets("shisha: tanlov varaqda ochiladi, varaq ichida ham", (
+    tester,
+  ) async {
+    phone(tester);
+    String? page = '/';
+    Widget select() => StatefulBuilder(
+      builder: (context, setState) => Select<String>(
+        label: 'Sahifa',
+        options: appPages,
+        value: page,
+        onChanged: (v) => setState(() => page = v),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(Brightness.dark),
+        builder: glassBridge,
+        home: Builder(
+          builder: (context) => AppPage(
+            title: 'Sinov',
+            children: [
+              select(),
+              TextButton(
+                onPressed: () =>
+                    showSheet<void>(context, title: 'Forma', child: select()),
+                child: const Text('Forma ochish'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final sheet = defaultTargetPlatform == TargetPlatform.iOS
+        ? find.byType(GlassModalSheet)
+        : find.byType(BottomSheet);
+
+    await tap(tester, find.text('Bosh sahifa'));
+    expect(sheet, findsOneWidget);
+    // Hammasi ekranda, iPhone'ning pastki chizig'iga (919 dan) tegmaydi
+    for (final name in appPages.values) {
+      final tile = tester.getRect(find.widgetWithText(RowTile, name));
+      expect(tile.bottom, lessThan(915), reason: name);
+    }
+    await tap(tester, find.widgetWithText(RowTile, 'Vazn'));
+    expect(sheet, findsNothing);
+    expect(page, '/weight');
+
+    // Tashqarisi bosilsa hech narsa o'zgarmaydi
+    await tap(tester, find.text('Vazn'));
+    await tester.tapAt(const Offset(200, 70));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(page, '/weight');
+
+    // Forma varag'i ustida: tanlangach forma ochiq qoladi
+    await tap(tester, find.text('Forma ochish'));
+    await tap(tester, find.text('Vazn').last);
+    await tap(tester, find.widgetWithText(RowTile, 'Tarix'));
+    expect(page, '/history');
+    expect(find.text('Forma'), findsOneWidget);
+    expect(sheet, findsOneWidget);
+  }, variant: phones);
+
   testWidgets("shisha: Android'da xiralashtirish qatlami yo'q", (tester) async {
     phone(tester, size: const Size(430, 800));
     await start(tester, signedIn: true);

@@ -37,6 +37,9 @@ abstract final class AppIcons {
   static IconData get peopleOutline =>
       _pick(Icons.people_outline, CupertinoIcons.person_2);
   static IconData get memory => _pick(Icons.memory, CupertinoIcons.sparkles);
+  static IconData get notifications =>
+      _pick(Icons.notifications_outlined, CupertinoIcons.bell);
+  static IconData get alarm => _pick(Icons.alarm, CupertinoIcons.alarm);
   // Apple to'plamida karnay belgisi yo'q
   static IconData get campaign => Icons.campaign_outlined;
   static IconData get history => _pick(Icons.history, CupertinoIcons.clock);

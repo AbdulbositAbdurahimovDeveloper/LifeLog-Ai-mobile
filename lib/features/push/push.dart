@@ -28,6 +28,8 @@ final pushProvider = Provider<Push?>(
       : null,
 );
 
+typedef PushMessage = ({String title, String body, String? link});
+
 abstract interface class Push {
   /// `false`: Firebase ishga tushmadi, ilova push'siz davom etadi.
   Future<bool> start();
@@ -42,6 +44,9 @@ abstract interface class Push {
 
   /// Shundan keyin eski tokenga yuborilgan xabar bu telefonga kelmaydi.
   Future<void> deleteToken();
+
+  /// Ilova ochiq turganda kelgan xabarlar: Android ularni o'zi ko'rsatmaydi.
+  Stream<PushMessage> get messages;
 
   /// Yopiq ilovani ochgan xabarning havolasi. Bir marta qaytadi.
   Future<String?> initialLink();
@@ -94,6 +99,16 @@ class FirebasePush implements Push {
   @override
   Stream<String?> get openedLinks =>
       FirebaseMessaging.onMessageOpenedApp.map(_link);
+
+  @override
+  Stream<PushMessage> get messages => FirebaseMessaging.onMessage.map(
+    (m) => (
+      title:
+          m.notification?.title ?? m.data['title'] as String? ?? 'LifeLog AI',
+      body: m.notification?.body ?? m.data['body'] as String? ?? '',
+      link: _link(m),
+    ),
+  );
 
   static String? _link(RemoteMessage? message) =>
       message?.data['link'] as String?;

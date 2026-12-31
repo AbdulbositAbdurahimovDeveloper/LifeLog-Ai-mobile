@@ -7,6 +7,7 @@ import '../../core/charts.dart';
 import '../../core/data.dart';
 import '../../core/format.dart';
 import '../../core/ui.dart';
+import '../notifications/notification_bell.dart';
 import 'admin_data.dart';
 
 const _metrics = {
@@ -44,6 +45,7 @@ class _StatsTabState extends ConsumerState<StatsTab> {
     final pool = ref.watch(adminProvider('/settings/free-pool')).value as Json?;
 
     return AppPage(
+      actions: const [NotificationBell()],
       title: 'Statistika',
       onRefresh: () async => ref.read(revisionProvider.notifier).bump(),
       children: [

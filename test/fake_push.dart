@@ -17,6 +17,7 @@ class FakePush implements Push {
   final bool stuck;
   final String? initial;
   final opened = StreamController<String?>.broadcast();
+  final received = StreamController<PushMessage>.broadcast();
   final refreshed = StreamController<String>.broadcast();
   int asked = 0;
   int deleted = 0;
@@ -44,6 +45,9 @@ class FakePush implements Push {
 
   @override
   Future<String?> initialLink() async => initial;
+
+  @override
+  Stream<PushMessage> get messages => received.stream;
 
   @override
   Stream<String?> get openedLinks => opened.stream;

@@ -8,6 +8,7 @@ import '../../core/data.dart';
 import '../../core/format.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
+import '../notifications/notification_bell.dart';
 
 typedef WeightEntry = ({DateTime date, num kg});
 
@@ -81,6 +82,7 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
 
   @override
   Widget build(BuildContext context) => AppPage(
+    actions: const [NotificationBell()],
     title: 'Vazn',
     onRefresh: _reload,
     children: [

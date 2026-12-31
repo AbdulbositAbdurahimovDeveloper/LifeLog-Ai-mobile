@@ -7,6 +7,7 @@ import '../../core/data.dart';
 import '../../core/format.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
+import '../notifications/notification_bell.dart';
 import '../auth/auth_controller.dart';
 import 'calorie_ring.dart';
 import 'day.dart';
@@ -47,6 +48,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final date = value.value?.date;
 
     return AppPage(
+      actions: const [NotificationBell()],
       eyebrow: name == null || name.isEmpty ? null : 'Salom, $name',
       title: selected == null
           ? 'Bugun'

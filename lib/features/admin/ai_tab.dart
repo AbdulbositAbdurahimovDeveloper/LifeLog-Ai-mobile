@@ -10,6 +10,7 @@ import '../../core/data.dart';
 import '../../core/format.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
+import '../notifications/notification_bell.dart';
 import 'admin_data.dart';
 
 const _providers = ['OPENAI', 'OPENROUTER', 'ANTHROPIC', 'GEMINI'];
@@ -20,6 +21,7 @@ class AiTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => AppPage(
+    actions: const [NotificationBell()],
     title: 'AI model',
     onRefresh: () async => ref.read(revisionProvider.notifier).bump(),
     children: [

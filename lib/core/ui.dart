@@ -606,61 +606,76 @@ class SwitchRow extends StatelessWidget {
         );
 }
 
-/// Bittasi tanlanadigan maydon: bosilsa ostida ro'yxat ochiladi.
-class Select<T> extends StatelessWidget {
+/// Bittasi tanlanadigan maydon: bosilsa ro'yxat pastki varaqda ochiladi.
+class Select<T extends Object> extends StatelessWidget {
   const Select({
     super.key,
     this.label,
+    this.title,
     required this.options,
     required this.value,
     required this.onChanged,
   });
 
   final String? label;
+
+  /// Varaqning sarlavhasi, [label] bo'lmasa.
+  final String? title;
   final Map<T, String> options;
   final T? value;
   final ValueChanged<T>? onChanged;
+
+  Future<void> _open(BuildContext context) async {
+    // Klaviatura varaqni surib qo'ymasin, yopilgach ham qaytib chiqmasin
+    FocusManager.instance.primaryFocus?.unfocus();
+    final next = await showSheet<T>(
+      context,
+      title: label ?? title ?? 'Tanlang',
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            for (final MapEntry(:key, value: name) in options.entries)
+              Semantics(
+                selected: key == value,
+                child: RowTile(
+                  title: name,
+                  chevron: false,
+                  leading: Icon(
+                    key == value
+                        ? AppIcons.radioButtonChecked
+                        : AppIcons.radioButtonOff,
+                    color: key == value
+                        ? context.colors.link
+                        : context.colors.inkMuted,
+                  ),
+                  onTap: () => Navigator.pop(context, key),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (next == null || next == value || !context.mounted) return;
+    HapticFeedback.selectionClick();
+    onChanged?.call(next);
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final text = options[value];
-    final field = LayoutBuilder(
-      builder: (context, box) => PopupMenuButton<T>(
-        enabled: onChanged != null,
-        // Bo'sh turmasin: aks holda inglizcha "Show menu" chiqadi
-        tooltip: label ?? 'Tanlash',
-        initialValue: value,
-        position: PopupMenuPosition.under,
-        offset: const Offset(0, 6),
-        constraints: BoxConstraints.tightFor(width: box.maxWidth),
-        color: Theme.of(context).bottomSheetTheme.backgroundColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: c.border),
-        ),
-        clipBehavior: Clip.antiAlias,
+    final enabled = onChanged != null;
+    final field = Semantics(
+      button: true,
+      enabled: enabled,
+      label: label ?? title,
+      child: InkWell(
         borderRadius: BorderRadius.circular(999),
-        onSelected: (next) {
-          if (next == value) return;
-          HapticFeedback.selectionClick();
-          onChanged!(next);
-        },
-        itemBuilder: (context) => [
-          for (final MapEntry(:key, value: name) in options.entries)
-            PopupMenuItem<T>(
-              value: key,
-              child: Text(
-                name,
-                style: context.text.bodyLarge!.copyWith(
-                  color: key == value ? c.link : c.ink,
-                  fontWeight: key == value ? FontWeight.w600 : null,
-                ),
-              ),
-            ),
-        ],
+        onTap: enabled ? () => _open(context) : null,
         child: InputDecorator(
-          decoration: InputDecoration(enabled: onChanged != null),
+          decoration: InputDecoration(enabled: enabled),
           child: Row(
             spacing: 8,
             children: [
@@ -670,9 +685,7 @@ class Select<T> extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.text.bodyLarge!.copyWith(
-                    color: text == null || onChanged == null
-                        ? c.inkMuted
-                        : c.ink,
+                    color: text == null || !enabled ? c.inkMuted : c.ink,
                   ),
                 ),
               ),
@@ -689,7 +702,8 @@ class Select<T> extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Text(label!, style: context.muted),
+          // Nomi maydonning o'zida o'qiladi
+          child: ExcludeSemantics(child: Text(label!, style: context.muted)),
         ),
         field,
       ],

@@ -9,6 +9,8 @@ import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
+import '../notifications/notification_bell.dart';
+import '../notifications/notifications.dart';
 import '../push/push.dart';
 import 'admin_data.dart';
 
@@ -116,7 +118,7 @@ class _AnnounceTabState extends ConsumerState<AnnounceTab> {
           // Javob yo'qolgan, xabar esa ketgan bo'lishi mumkin
           _error =
               "Serverdan tasdiq kelmadi, lekin xabar ketgan bo'lishi mumkin. "
-              "Qayta yuborishdan oldin saytdagi 🔔 bo'limini tekshiring.";
+              "Qayta yuborishdan oldin 🔔 bo'limini tekshiring.";
         } else if (_fieldErrors.isEmpty) {
           _error = errorMessage(e);
         }
@@ -139,9 +141,10 @@ class _AnnounceTabState extends ConsumerState<AnnounceTab> {
   Future<void> _sendToMe() => _run(_Busy.me, (api) async {
     final sent = await _send(api, 'ME');
     if (!mounted) return;
+    ref.invalidate(unreadProvider);
     setState(
       () => _notice = sent['devices'] == 0
-          ? "Shu akkauntda push yoqilgan qurilma yo'q, xabar faqat saytdagi 🔔 ga tushdi."
+          ? "Shu akkauntda push yoqilgan qurilma yo'q, xabar faqat 🔔 ga tushdi."
           : "O'zingizga yuborildi: ${sent['devices']} ta qurilma ✓",
     );
   });
@@ -165,6 +168,7 @@ class _AnnounceTabState extends ConsumerState<AnnounceTab> {
     await _run(_Busy.all, (api) async {
       final sent = await _send(api, 'ALL');
       if (!mounted) return;
+      ref.invalidate(unreadProvider);
       setState(() {
         _notice =
             'Hammaga yuborildi: ${sent['users']} kishi, ${sent['devices']} qurilma ✓';
@@ -199,6 +203,7 @@ class _AnnounceTabState extends ConsumerState<AnnounceTab> {
   Widget build(BuildContext context) {
     final idle = _busy == null;
     return AppPage(
+      actions: const [NotificationBell()],
       title: "E'lon yuborish",
       children: [
         _PhonePreview(title: _title.text, body: _body.text),

@@ -10,8 +10,9 @@ kalitining SHA-1 i bilan Android OAuth client ochilgan; kalit almashsa, yangisi 
 Telegram bilan kirish bor: ilova botni ochadi, bot 6 xonali kod beradi (backend:
 `/auth/telegram-code`). BotFather sozlamalariga tegilmagan.
 Push-bildirishnomalar (Firebase) faqat Android'da: token `PUT /me/push-token` bilan ketadi, chiqishda o'chiriladi,
-xabar bosilsa `data.link` dagi sahifa ochiladi (hozir faqat `/today`). Sozlama fayli `android/app/google-services.json`
+xabar bosilsa `data.link` dagi sahifa ochiladi (ro'yxati: `appPages`, `lib/features/push/push.dart`). Sozlama fayli `android/app/google-services.json`
 git'ga kirmaydi: Firebase Console'dan olib qo'yiladi. Usiz ham ilova yig'iladi, lekin push kelmaydi.
+Xabarlar ro'yxati (tepadagi 🔔) serverdan olinadi, shuning uchun iPhone'da ham bor (`lib/features/notifications`).
 Hali yo'q (faqat saytda): Telegram'ni mavjud akkauntga ulash.
 Reja: `docs/superpowers/specs/2026-12-25-mobile-v1-design.md`.
 

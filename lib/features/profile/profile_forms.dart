@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/icons.dart';
 import '../../core/api_client.dart';
 import '../../core/data.dart';
-import '../../core/format.dart';
+import '../../core/pickers.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
 import 'profile.dart';
@@ -28,32 +28,17 @@ Future<void> editChoice(
   ),
 );
 
+/// Bitta sonni alohida sahifada surib tanlash.
 Future<void> editNumber(
   BuildContext context, {
-  required String title,
   required String field,
   required num? value,
-  required double min,
-  required double max,
-  required double start,
-  required String unit,
-  double step = 1,
-  bool whole = true,
   bool askWeightKind = false,
-}) => showSheet<void>(
+}) => Navigator.push<void>(
   context,
-  title: title,
-  child: _NumberForm(
-    title: title,
-    field: field,
-    value: value,
-    min: min,
-    max: max,
-    start: start,
-    unit: unit,
-    step: step,
-    whole: whole,
-    askWeightKind: askWeightKind,
+  MaterialPageRoute(
+    builder: (_) =>
+        NumberScreen(field: field, value: value, askWeightKind: askWeightKind),
   ),
 );
 
@@ -104,64 +89,36 @@ class _ChoiceForm extends ConsumerWidget {
   );
 }
 
-class _NumberForm extends ConsumerStatefulWidget {
-  const _NumberForm({
-    required this.title,
+class NumberScreen extends ConsumerStatefulWidget {
+  const NumberScreen({
+    super.key,
     required this.field,
     required this.value,
-    required this.min,
-    required this.max,
-    required this.start,
-    required this.unit,
-    required this.step,
-    required this.whole,
     required this.askWeightKind,
   });
 
-  final String title, field, unit;
+  final String field;
   final num? value;
-  final double min, max, start, step;
-  final bool whole, askWeightKind;
+  final bool askWeightKind;
 
   @override
-  ConsumerState<_NumberForm> createState() => _NumberFormState();
+  ConsumerState<NumberScreen> createState() => _NumberScreenState();
 }
 
-class _NumberFormState extends ConsumerState<_NumberForm> {
-  late final _text = TextEditingController(
-    text: widget.value == null
-        ? ''
-        : formatNumber(widget.value!).replaceAll('\u00A0', ''),
-  );
-  String? _error;
+class _NumberScreenState extends ConsumerState<NumberScreen> {
+  late final _spec = bodyNumbers[widget.field]!;
+  late num _value = widget.value ?? _spec.start.round();
 
   /// Vazn o'zgarganda: yangi o'lchovmi yoki xatoni tuzatishmi.
   bool _newMeasure = true;
   bool _busy = false;
 
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
   Future<void> _save() async {
-    final n = parseNumber(_text.text);
-    if (n == null ||
-        n < widget.min ||
-        n > widget.max ||
-        (widget.whole && n != n.roundToDouble())) {
-      setState(
-        () => _error =
-            '${formatNumber(widget.min)} dan ${formatNumber(widget.max)} gacha son kiriting',
-      );
-      return;
-    }
     setState(() => _busy = true);
     final ok = await runSafely(
       context,
       () => saveProfile(ref, {
-        widget.field: widget.whole ? n.round() : n,
+        widget.field: _value,
         if (widget.askWeightKind) 'weightIsNew': _newMeasure,
       }),
     );
@@ -171,28 +128,25 @@ class _NumberFormState extends ConsumerState<_NumberForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 14,
+  Widget build(BuildContext context) => AppPage(
+    title: _spec.label,
+    bottom: PrimaryButton(label: 'Saqlash', busy: _busy, onPressed: _save),
     children: [
-      NumberStepper(
-        label: widget.title,
-        controller: _text,
-        step: widget.step,
-        min: widget.min,
-        max: widget.max,
-        start: widget.start,
-        suffix: widget.unit,
-        error: _error,
+      const SizedBox(height: 24),
+      NumberPicker(
+        spec: _spec,
+        value: _value,
+        onChanged: (v) => setState(() => _value = v),
       ),
-      if (widget.askWeightKind)
+      if (widget.askWeightKind) ...[
+        const SizedBox(height: 40),
         Select<bool>(
           label: "Nega o'zgardi?",
           options: const {true: "Yangi o'lchov", false: 'Xato yozgan edim'},
           value: _newMeasure,
           onChanged: (v) => setState(() => _newMeasure = v),
         ),
-      PrimaryButton(label: 'Saqlash', busy: _busy, onPressed: _save),
+      ],
     ],
   );
 }
@@ -209,30 +163,17 @@ class TargetForm extends ConsumerStatefulWidget {
 
 class _TargetFormState extends ConsumerState<TargetForm> {
   late bool _manual = widget.profile.targetManual;
-  late final _text = TextEditingController(
-    text: widget.profile.target?.toString() ?? '',
-  );
-  String? _error;
+  late num _target = (widget.profile.target ?? targetNumber.start.round())
+      .clamp(targetNumber.min.round(), targetNumber.max.round());
   bool _busy = false;
 
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
   Future<void> _save() async {
-    final n = parseNumber(_text.text)?.round();
-    if (_manual && (n == null || n < 800 || n > 6000)) {
-      setState(() => _error = '800 dan 6000 gacha son kiriting');
-      return;
-    }
     setState(() => _busy = true);
     final ok = await runSafely(
       context,
       () => saveProfile(
         ref,
-        _manual ? {'manualTarget': n!} : {'autoTarget': true},
+        _manual ? {'manualTarget': _target} : {'autoTarget': true},
       ),
     );
     if (!mounted) return;
@@ -252,15 +193,10 @@ class _TargetFormState extends ConsumerState<TargetForm> {
         onChanged: (v) => setState(() => _manual = v),
       ),
       if (_manual)
-        NumberStepper(
-          label: 'Kunlik norma',
-          controller: _text,
-          step: 50,
-          min: 800,
-          max: 6000,
-          start: 2000,
-          suffix: 'kcal',
-          error: _error,
+        NumberPicker(
+          spec: targetNumber,
+          value: _target,
+          onChanged: (v) => setState(() => _target = v),
         )
       else
         Text(

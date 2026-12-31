@@ -15,6 +15,8 @@ import '../auth/auth_controller.dart';
 import '../day/history_screen.dart';
 import '../day/today_screen.dart';
 import '../meals/add_meal.dart';
+import '../notifications/notifications.dart';
+import '../notifications/notifications_screen.dart';
 import '../profile/onboarding_screen.dart';
 import '../profile/profile.dart';
 import '../profile/profile_screen.dart';
@@ -39,7 +41,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// Bo'lim birinchi ochilganda quriladi, keyin holati saqlanadi.
   final _visited = <int>{0};
 
+  late final StreamSubscription<String?> _inside;
   StreamSubscription<String?>? _links;
+  StreamSubscription<PushMessage>? _messages;
   StreamSubscription<String>? _tokens;
 
   /// Xabardan ochilganda oshadi: "Bugun" o'tgan kunda qolib ketmasin.
@@ -54,6 +58,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     _lifecycle;
+    _inside = ref.read(linksProvider).stream.listen(_openLink);
     _offerOnboarding();
     _startPush();
   }
@@ -61,7 +66,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _inside.cancel();
     _links?.cancel();
+    _messages?.cancel();
     _tokens?.cancel();
     super.dispose();
   }
@@ -91,6 +98,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final push = ref.read(pushProvider);
     if (push == null || !await push.start() || !mounted) return;
     _links = push.openedLinks.listen(_openLink);
+    _messages = push.messages.listen(_showMessage);
     try {
       _openLink(await push.initialLink());
       if (!await push.askPermission() || !mounted) return;
@@ -106,6 +114,29 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
   }
 
+  /// Ilova ochiq turganda kelgan xabar pastda qisqa ko'rinadi, 🔔 soni oshadi.
+  void _showMessage(PushMessage message) {
+    if (!mounted) return;
+    ref.invalidate(unreadProvider);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 6),
+          persist: false,
+          content: Text(
+            [message.title, message.body].where((s) => s.isNotEmpty).join('\n'),
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+          ),
+          action: SnackBarAction(
+            label: 'Ochish',
+            onPressed: () => _openLink(message.link ?? '/notifications'),
+          ),
+        ),
+      );
+  }
+
   /// Bosilgan xabarning sahifasi. Notanish havolada ilova shunchaki ochiladi.
   void _openLink(String? link) {
     final (tab, page) = switch (Uri.tryParse(link ?? '')?.path) {
@@ -115,7 +146,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       '/profile' => (3, null),
       '/profile/security' => (3, const SecurityScreen()),
       '/android' => (3, const UpdatePage()),
-      // '/notifications' sahifasi ilovada hali yo'q
+      '/notifications' => (_tab, const NotificationsScreen()),
       _ => (null, null),
     };
     if (!mounted || tab == null) return;

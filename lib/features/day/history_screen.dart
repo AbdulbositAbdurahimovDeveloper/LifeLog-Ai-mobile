@@ -8,6 +8,7 @@ import '../../core/data.dart';
 import '../../core/format.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
+import '../notifications/notification_bell.dart';
 import 'day.dart';
 import 'macro_row.dart';
 import 'meal_list.dart';
@@ -41,6 +42,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) => AppPage(
+    actions: const [NotificationBell()],
     title: 'Tarix',
     onRefresh: _reload,
     children: [

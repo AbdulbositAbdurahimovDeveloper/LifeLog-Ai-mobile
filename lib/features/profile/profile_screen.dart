@@ -10,6 +10,7 @@ import '../../core/format.dart';
 import '../../core/glass.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
+import '../notifications/notification_bell.dart';
 import '../admin/admin_screen.dart';
 import '../auth/auth_controller.dart';
 import '../update/update.dart';
@@ -45,6 +46,7 @@ class ProfileScreen extends ConsumerWidget {
     final update = ref.watch(updateProvider);
 
     return AppPage(
+      actions: const [NotificationBell()],
       title: 'Profil',
       onRefresh: () async {
         ref.read(revisionProvider.notifier).bump();
@@ -128,6 +130,7 @@ class ProfileScreen extends ConsumerWidget {
           title: 'Mavzu',
           children: [
             Select<ThemeMode>(
+              title: 'Mavzu',
               options: const {
                 ThemeMode.system: 'Tizim',
                 ThemeMode.light: "Yorug'",
@@ -209,31 +212,6 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = profile;
-    void number(
-      String title,
-      String field,
-      num? value,
-      double min,
-      double max,
-      double start,
-      String unit, {
-      double step = 1,
-      bool whole = true,
-      bool askWeightKind = false,
-    }) => editNumber(
-      context,
-      title: title,
-      field: field,
-      value: value,
-      min: min,
-      max: max,
-      start: start,
-      unit: unit,
-      step: step,
-      whole: whole,
-      askWeightKind: askWeightKind,
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -296,16 +274,10 @@ class _Body extends ConsumerWidget {
             RowTile(
               title: 'Vazn',
               value: p.weightKg == null ? '—' : formatKg(p.weightKg!),
-              onTap: () => number(
-                'Vazn',
-                'weightKg',
-                p.weightKg,
-                25,
-                300,
-                70,
-                'kg',
-                step: .1,
-                whole: false,
+              onTap: () => editNumber(
+                context,
+                field: 'weightKg',
+                value: p.weightKg,
                 askWeightKind: p.complete,
               ),
             ),
@@ -313,12 +285,12 @@ class _Body extends ConsumerWidget {
               title: "Bo'y",
               value: p.heightCm == null ? '—' : '${p.heightCm} sm',
               onTap: () =>
-                  number("Bo'y", 'heightCm', p.heightCm, 100, 250, 170, 'sm'),
+                  editNumber(context, field: 'heightCm', value: p.heightCm),
             ),
             RowTile(
               title: 'Yosh',
               value: p.age?.toString() ?? '—',
-              onTap: () => number('Yosh', 'age', p.age, 5, 100, 25, 'yosh'),
+              onTap: () => editNumber(context, field: 'age', value: p.age),
             ),
             RowTile(
               title: 'Jins',
