@@ -4,11 +4,13 @@ import 'package:calorie/core/glass.dart';
 import 'package:calorie/core/open_url.dart';
 import 'package:calorie/core/token_store.dart';
 import 'package:calorie/features/auth/google.dart';
+import 'package:calorie/features/push/push.dart';
 import 'package:calorie/main.dart';
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoDatePicker, CupertinoIcons;
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -17,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_backend.dart';
 import 'fake_camera.dart';
+import 'fake_push.dart';
 
 const _me = {
   'id': 1,
@@ -24,6 +27,7 @@ const _me = {
   'firstName': 'Ali',
   'email': 'ali@example.com',
   'plan': 'FREE',
+  'pushTokenRequired': true,
 };
 
 const _profile = {
@@ -172,6 +176,7 @@ void main() {
     Handler? handler,
     bool signedIn = false,
     Future<String> Function()? google,
+    Push? push,
   }) async {
     FlutterSecureStorage.setMockInitialValues({
       if (signedIn) 'refreshToken': 'refresh0',
@@ -191,6 +196,7 @@ void main() {
             (ref) => ApiClient(ref.watch(tokenStoreProvider), dio: backend.dio),
           ),
           if (google != null) googleIdTokenProvider.overrideWithValue(google),
+          pushProvider.overrideWithValue(push),
           openUrlProvider.overrideWithValue((url) async {
             opened.add('$url');
             return canOpen;
@@ -232,6 +238,165 @@ void main() {
     expect(find.text('Gazak'), findsOneWidget);
     expect(find.text('400 kcal'), findsOneWidget);
     expect(find.text('Yana 950 kcal mumkin'), findsOneWidget);
+  });
+
+  group('push', () {
+    testWidgets('ruxsat faqat kirgandan keyin so\'raladi', (tester) async {
+      final push = FakePush();
+      await start(tester, push: push);
+      expect(push.asked, 0);
+      await fillLogin(tester);
+      await tap(tester, button('Kirish'));
+      expect(push.asked, 1);
+    });
+
+    testWidgets("xabar bosilsa ochiq sahifa yopilib, Bugun ochiladi", (
+      tester,
+    ) async {
+      final push = FakePush();
+      await start(tester, signedIn: true, push: push);
+      await tap(tester, find.text('Osh'));
+      expect(find.text('Salom, Ali'), findsNothing);
+
+      push.opened.add('/today');
+      await tester.pumpAndSettle();
+      expect(find.text('Salom, Ali'), findsOneWidget);
+    });
+
+    testWidgets("xabar bosilsa boshqa bo'limdan Bugun'ga qaytadi", (
+      tester,
+    ) async {
+      final push = FakePush();
+      await start(tester, signedIn: true, push: push);
+      await tap(tester, find.text('Vazn').last);
+      expect(find.text('Salom, Ali'), findsNothing);
+
+      // Notanish yoki bo'sh havola joyidan qo'zg'atmaydi
+      push.opened
+        ..add('/boshqa')
+        ..add(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Salom, Ali'), findsNothing);
+
+      push.opened.add('/today');
+      await tester.pumpAndSettle();
+      expect(find.text('Salom, Ali'), findsOneWidget);
+    });
+
+    testWidgets('yopiq ilovani ochgan xabar va ishlamagan Firebase', (
+      tester,
+    ) async {
+      await start(tester, signedIn: true, push: FakePush(initial: '/today'));
+      expect(find.text('Salom, Ali'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      final broken = FakePush(works: false);
+      await start(tester, signedIn: true, push: broken);
+      expect(find.text('Salom, Ali'), findsOneWidget);
+      expect(broken.asked, 0);
+    });
+
+    List<RequestOptions> sent(String method) => backend.requests
+        .where((r) => r.path == '/me/push-token' && r.method == method)
+        .toList();
+
+    testWidgets('token kirgach va almashganda serverga boradi', (tester) async {
+      final push = FakePush();
+      await start(tester, push: push);
+      expect(sent('PUT'), isEmpty);
+      await fillLogin(tester);
+      await tap(tester, button('Kirish'));
+      expect(sent('PUT').single.data, {'token': 'fcm1', 'platform': 'ANDROID'});
+
+      push.refreshed.add('fcm2');
+      await tester.pumpAndSettle();
+      expect(sent('PUT').last.data, {'token': 'fcm2', 'platform': 'ANDROID'});
+    });
+
+    testWidgets('server tokenni bilsa faqat almashgani yuboriladi', (
+      tester,
+    ) async {
+      final push = FakePush();
+      await start(
+        tester,
+        signedIn: true,
+        push: push,
+        handler: withOverrides({
+          '/me': () => ok({..._me, 'pushTokenRequired': false}),
+        }),
+      );
+      expect(push.asked, 1);
+      expect(sent('PUT'), isEmpty);
+
+      push.refreshed.add('fcm2');
+      await tester.pumpAndSettle();
+      expect(sent('PUT').single.data, {'token': 'fcm2', 'platform': 'ANDROID'});
+    });
+
+    testWidgets('ruxsat berilmasa token yuborilmaydi', (tester) async {
+      await start(tester, signedIn: true, push: FakePush(allowed: false));
+      expect(find.text('Salom, Ali'), findsOneWidget);
+      expect(sent('PUT'), isEmpty);
+    });
+
+    testWidgets("token yetib bormasa ilova ishlayveradi", (tester) async {
+      await start(
+        tester,
+        signedIn: true,
+        push: FakePush(),
+        handler: withOverrides({
+          '/me/push-token': () => failure(500, 'INTERNAL_ERROR'),
+        }),
+      );
+      expect(sent('PUT'), hasLength(1));
+      expect(find.text('Salom, Ali'), findsOneWidget);
+    });
+
+    Future<void> leave(WidgetTester tester) async {
+      await tap(tester, find.text('Profil'));
+      await tap(tester, find.text('Chiqish'));
+      await tap(tester, find.text('Chiqish').last);
+    }
+
+    testWidgets("chiqishda token seans yopilishidan oldin o'chadi", (
+      tester,
+    ) async {
+      final push = FakePush();
+      await start(tester, signedIn: true, push: push);
+      await leave(tester);
+
+      expect(button('Kirish'), findsOneWidget);
+      expect(push.deleted, 1);
+      expect(bearer(sent('DELETE').single), 'Bearer access1');
+      final paths = [for (final r in backend.requests) r.path];
+      expect(
+        paths.lastIndexOf('/me/push-token'),
+        lessThan(paths.indexOf('/auth/logout')),
+      );
+      // Chiqqandan keyin almashgan token yuborilmaydi
+      push.refreshed.add('fcm3');
+      await tester.pumpAndSettle();
+      expect(sent('PUT'), hasLength(1));
+    });
+
+    testWidgets("Google javob bermasa ham chiqish 3 soniyada tugaydi", (
+      tester,
+    ) async {
+      await start(tester, signedIn: true, push: FakePush(stuck: true));
+      await leave(tester);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(button('Kirish'), findsOneWidget);
+      expect(backend.count('/auth/logout'), 1);
+    });
+
+    test("iPhone'da Firebase ishlatilmaydi", () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(pushProvider), isNull);
+    });
   });
 
   testWidgets("noto'g'ri maydonlar serverga yuborilmaydi", (tester) async {

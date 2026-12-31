@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,7 @@ import '../meals/add_meal.dart';
 import '../profile/onboarding_screen.dart';
 import '../profile/profile.dart';
 import '../profile/profile_screen.dart';
+import '../push/push.dart';
 import '../update/update_page.dart';
 import '../weight/weight_screen.dart';
 
@@ -35,6 +38,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// Bo'lim birinchi ochilganda quriladi, keyin holati saqlanadi.
   final _visited = <int>{0};
 
+  StreamSubscription<String?>? _links;
+  StreamSubscription<String>? _tokens;
+
+  /// Xabardan ochilganda oshadi: "Bugun" o'tgan kunda qolib ketmasin.
+  int _todayOpened = 0;
+
   // Ovqat bot yoki saytda ham qo'shiladi: ilovaga qaytilganda yangilanadi
   late final _lifecycle = AppLifecycleListener(
     onResume: () => ref.read(revisionProvider.notifier).bump(),
@@ -45,11 +54,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.initState();
     _lifecycle;
     _offerOnboarding();
+    _startPush();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _links?.cancel();
+    _tokens?.cancel();
     super.dispose();
   }
 
@@ -71,6 +83,36 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         builder: (_) => OnboardingScreen(profile: profile),
       ),
     );
+  }
+
+  /// Push ishlamasa ham ilova odatdagidek davom etadi.
+  Future<void> _startPush() async {
+    final push = ref.read(pushProvider);
+    if (push == null || !await push.start() || !mounted) return;
+    _links = push.openedLinks.listen(_openLink);
+    try {
+      _openLink(await push.initialLink());
+      if (!await push.askPermission() || !mounted) return;
+      final tokens = ref.read(pushTokensProvider);
+      _tokens = push.tokenChanges.listen(tokens.save);
+      // Server tokenni bilsa, qayta yuborilmaydi: almashsa yuqorida ushlanadi
+      if (!(ref.read(authProvider).value?.pushTokenRequired ?? false)) return;
+      final token = await push.token();
+      // Token olinguncha odam hisobdan chiqqan bo'lishi mumkin
+      if (token != null && mounted) await tokens.save(token);
+    } catch (e) {
+      debugPrint('Push: $e');
+    }
+  }
+
+  /// Bosilgan xabarning sahifasi. Notanish havolada ilova shunchaki ochiladi.
+  void _openLink(String? link) {
+    if (!mounted || Uri.tryParse(link ?? '')?.path != '/today') return;
+    Navigator.popUntil(context, (route) => route.isFirst);
+    setState(() {
+      _tab = 0;
+      _todayOpened++;
+    });
   }
 
   /// Admin "Profil" ni ikki marta bossa, panel ochiladi. `onDoubleTap`
@@ -103,7 +145,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final screens = <Widget>[
-      TodayScreen(onSetTarget: () => _go(3)),
+      TodayScreen(key: ValueKey(_todayOpened), onSetTarget: () => _go(3)),
       const HistoryScreen(),
       const WeightScreen(),
       const ProfileScreen(),

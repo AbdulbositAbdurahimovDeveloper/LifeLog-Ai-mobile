@@ -6,6 +6,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase sozlamasi git'ga kirmaydi. Fayl bo'lmasa ham ilova yig'iladi, faqat push kelmaydi
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Doimiy imzo kaliti: android/key.properties (git'ga kirmaydi)
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")

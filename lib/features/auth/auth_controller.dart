@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
+import '../push/push.dart';
 import 'google.dart';
 import 'telegram_code_view.dart';
 
@@ -15,7 +16,8 @@ class Me {
       email = j['email'],
       plan = j['plan'],
       telegramLinked = j['telegramLinked'] ?? false,
-      googleLinked = j['googleLinked'] ?? false;
+      googleLinked = j['googleLinked'] ?? false,
+      pushTokenRequired = j['pushTokenRequired'] ?? false;
 
   final int id;
   final String role;
@@ -24,6 +26,9 @@ class Me {
   final String? plan;
   final bool telegramLinked;
   final bool googleLinked;
+
+  /// Serverda bu qurilmaning push tokeni yo'q: yuborish kerak.
+  final bool pushTokenRequired;
 
   bool get isAdmin => role == 'ADMIN';
 }
@@ -102,11 +107,14 @@ class AuthController extends AsyncNotifier<Me?> {
 
   /// Server hamma seansni yopgan (parol almashdi, "hamma joydan chiqish").
   Future<void> forget() async {
+    await ref.read(pushTokensProvider).detach(server: false);
     await ref.read(tokenStoreProvider).clear();
     state = const AsyncData(null);
   }
 
   Future<void> logout() async {
+    // Seans hali ochiqligida: server tokenni kimniki ekanini shundan biladi
+    await ref.read(pushTokensProvider).detach();
     final store = ref.read(tokenStoreProvider);
     final refresh = await store.readRefresh();
     await store.clear();
