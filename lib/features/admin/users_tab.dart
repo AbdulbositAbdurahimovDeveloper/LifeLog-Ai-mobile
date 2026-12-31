@@ -117,31 +117,42 @@ class _UsersTabState extends ConsumerState<UsersTab> {
           },
         ),
         const SizedBox(height: 10),
-        Choices<String>(
-          options: const {
-            '': 'Hammasi',
-            'USER': 'Foydalanuvchi',
-            'ADMIN': 'Admin',
-            'BLOCKED': 'Bloklangan',
-          },
-          value: _role,
-          onChanged: (v) {
-            _role = v;
-            _load(reset: true);
-          },
-        ),
-        const SizedBox(height: 8),
-        Choices<String>(
-          options: const {
-            'createdAt,desc': 'Yangilar',
-            'lastSeenAt,desc': 'Faollar',
-            'name,asc': 'Ism',
-          },
-          value: _sort,
-          onChanged: (v) {
-            _sort = v;
-            _load(reset: true);
-          },
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Select<String>(
+                label: 'Rol',
+                options: const {
+                  '': 'Hammasi',
+                  'USER': 'Foydalanuvchi',
+                  'ADMIN': 'Admin',
+                  'BLOCKED': 'Bloklangan',
+                },
+                value: _role,
+                onChanged: (v) {
+                  _role = v;
+                  _load(reset: true);
+                },
+              ),
+            ),
+            Expanded(
+              child: Select<String>(
+                label: 'Saralash',
+                options: const {
+                  'createdAt,desc': 'Yangilar',
+                  'lastSeenAt,desc': 'Faollar',
+                  'name,asc': 'Ism',
+                },
+                value: _sort,
+                onChanged: (v) {
+                  _sort = v;
+                  _load(reset: true);
+                },
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         if (_error != null) ...[

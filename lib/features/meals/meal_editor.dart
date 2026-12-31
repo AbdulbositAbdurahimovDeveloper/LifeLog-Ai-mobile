@@ -48,7 +48,8 @@ class MealEditor extends ConsumerWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 10,
     children: [
-      Choices<String>(
+      Select<String>(
+        label: 'Ovqat turi',
         options: mealTypes,
         value: meal.type,
         onChanged: busy

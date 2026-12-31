@@ -4,6 +4,7 @@ import '../../app/icons.dart';
 import '../../app/platform.dart';
 import '../../core/glass.dart';
 import 'ai_tab.dart';
+import 'announce_tab.dart';
 import 'journal_tab.dart';
 import 'stats_tab.dart';
 import 'users_tab.dart';
@@ -26,6 +27,7 @@ class _AdminScreenState extends State<AdminScreen> {
       (AppIcons.peopleOutline, 'Odamlar'),
       (AppIcons.barChart, 'Statistika'),
       (AppIcons.memory, 'AI model'),
+      (AppIcons.campaign, "E'lon"),
       (AppIcons.history, 'Jurnal'),
     ];
     return Scaffold(
@@ -34,6 +36,7 @@ class _AdminScreenState extends State<AdminScreen> {
         0 => const UsersTab(),
         1 => const StatsTab(),
         2 => const AiTab(),
+        3 => const AnnounceTab(),
         _ => const JournalTab(),
       },
       bottomNavigationBar: liquidGlass

@@ -173,7 +173,7 @@ class _UserScreenState extends ConsumerState<UserScreen> {
                 style: context.muted,
               )
             else
-              Choices<String>(
+              Select<String>(
                 label: 'Rol',
                 options: const {'USER': 'Foydalanuvchi', 'ADMIN': 'Admin'},
                 value: u['role'],
@@ -460,7 +460,7 @@ class _BodyFormState extends ConsumerState<_BodyForm> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 14,
     children: [
-      Choices<String>(
+      Select<String>(
         label: 'Jins',
         options: sexLabels,
         value: _sex,
@@ -474,13 +474,13 @@ class _BodyFormState extends ConsumerState<_BodyForm> {
           _number('Vazn', _weight),
         ],
       ),
-      Choices<String>(
+      Select<String>(
         label: 'Faollik',
         options: activityLabels,
         value: _activity,
         onChanged: (v) => setState(() => _activity = v),
       ),
-      Choices<String>(
+      Select<String>(
         label: 'Maqsad',
         options: goalLabels,
         value: _goal,

@@ -186,7 +186,8 @@ class _NumberFormState extends ConsumerState<_NumberForm> {
         error: _error,
       ),
       if (widget.askWeightKind)
-        Choices<bool>(
+        Select<bool>(
+          label: "Nega o'zgardi?",
           options: const {true: "Yangi o'lchov", false: 'Xato yozgan edim'},
           value: _newMeasure,
           onChanged: (v) => setState(() => _newMeasure = v),
@@ -244,7 +245,8 @@ class _TargetFormState extends ConsumerState<TargetForm> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 14,
     children: [
-      Choices<bool>(
+      Select<bool>(
+        label: 'Hisoblash usuli',
         options: const {false: 'Avtomatik', true: "O'zim belgilayman"},
         value: _manual,
         onChanged: (v) => setState(() => _manual = v),

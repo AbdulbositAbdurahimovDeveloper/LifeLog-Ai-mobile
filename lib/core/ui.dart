@@ -606,50 +606,95 @@ class SwitchRow extends StatelessWidget {
         );
 }
 
-/// Bittasi tanlanadigan yirik "chip"lar.
-class Choices<T> extends StatelessWidget {
-  const Choices({
+/// Bittasi tanlanadigan maydon: bosilsa ostida ro'yxat ochiladi.
+class Select<T> extends StatelessWidget {
+  const Select({
     super.key,
     this.label,
     required this.options,
     required this.value,
     required this.onChanged,
-    this.error,
   });
 
   final String? label;
   final Map<T, String> options;
   final T? value;
   final ValueChanged<T>? onChanged;
-  final String? error;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 6,
-    children: [
-      if (label != null) Text(label!, style: context.muted),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final entry in options.entries)
-            ChoiceChip(
-              label: Text(entry.value),
-              selected: entry.key == value,
-              showCheckmark: false,
-              onSelected: onChanged == null
-                  ? null
-                  : (_) {
-                      HapticFeedback.selectionClick();
-                      onChanged!(entry.key);
-                    },
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = options[value];
+    final field = LayoutBuilder(
+      builder: (context, box) => PopupMenuButton<T>(
+        enabled: onChanged != null,
+        // Bo'sh turmasin: aks holda inglizcha "Show menu" chiqadi
+        tooltip: label ?? 'Tanlash',
+        initialValue: value,
+        position: PopupMenuPosition.under,
+        offset: const Offset(0, 6),
+        constraints: BoxConstraints.tightFor(width: box.maxWidth),
+        color: Theme.of(context).bottomSheetTheme.backgroundColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: c.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(999),
+        onSelected: (next) {
+          if (next == value) return;
+          HapticFeedback.selectionClick();
+          onChanged!(next);
+        },
+        itemBuilder: (context) => [
+          for (final MapEntry(:key, value: name) in options.entries)
+            PopupMenuItem<T>(
+              value: key,
+              child: Text(
+                name,
+                style: context.text.bodyLarge!.copyWith(
+                  color: key == value ? c.link : c.ink,
+                  fontWeight: key == value ? FontWeight.w600 : null,
+                ),
+              ),
             ),
         ],
+        child: InputDecorator(
+          decoration: InputDecoration(enabled: onChanged != null),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Text(
+                  text ?? 'Tanlang',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodyLarge!.copyWith(
+                    color: text == null || onChanged == null
+                        ? c.inkMuted
+                        : c.ink,
+                  ),
+                ),
+              ),
+              Icon(AppIcons.expandMore, size: 18, color: c.inkMuted),
+            ],
+          ),
+        ),
       ),
-      if (error != null) ErrorText(error!),
-    ],
-  );
+    );
+    if (label == null) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Text(label!, style: context.muted),
+        ),
+        field,
+      ],
+    );
+  }
 }
 
 /// Son maydoni yonida "−" va "+": klaviaturasiz ham o'zgartirsa bo'ladi.

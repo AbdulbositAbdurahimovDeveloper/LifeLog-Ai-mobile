@@ -12,6 +12,8 @@ abstract final class AppIcons {
   static IconData get arrowBack => _pick(Icons.arrow_back, CupertinoIcons.back);
   static IconData get chevronLeft =>
       _pick(Icons.chevron_left, CupertinoIcons.chevron_back);
+  static IconData get expandMore =>
+      _pick(Icons.expand_more, CupertinoIcons.chevron_down);
   static IconData get chevronRight =>
       _pick(Icons.chevron_right, CupertinoIcons.chevron_forward);
   static IconData get add => _pick(Icons.add, CupertinoIcons.add);
@@ -35,6 +37,8 @@ abstract final class AppIcons {
   static IconData get peopleOutline =>
       _pick(Icons.people_outline, CupertinoIcons.person_2);
   static IconData get memory => _pick(Icons.memory, CupertinoIcons.sparkles);
+  // Apple to'plamida karnay belgisi yo'q
+  static IconData get campaign => Icons.campaign_outlined;
   static IconData get history => _pick(Icons.history, CupertinoIcons.clock);
   static IconData get search => _pick(Icons.search, CupertinoIcons.search);
   static IconData get photoCameraOutlined =>

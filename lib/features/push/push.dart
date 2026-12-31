@@ -7,6 +7,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
 
+/// Xabar bosilganda ochiladigan sahifalar: manzillar saytdagi bilan bir xil.
+/// Ilovada qaysi ekran ochilishi: `HomeShell._openLink`.
+const appPages = {
+  '/': 'Bosh sahifa',
+  '/today': 'Bugun',
+  '/history': 'Tarix',
+  '/weight': 'Vazn',
+  '/notifications': 'Xabarlar',
+  '/profile': 'Profil',
+  '/profile/security': 'Xavfsizlik',
+  '/android': 'Android ilova',
+};
+
 /// Server yuboradigan bildirishnomalar. Faqat Android'da: iPhone'da `null`,
 /// Firebase u yerda ishga tushirilmaydi.
 final pushProvider = Provider<Push?>(

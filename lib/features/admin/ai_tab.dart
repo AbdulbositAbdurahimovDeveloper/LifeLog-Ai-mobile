@@ -280,7 +280,8 @@ class _ModelPickerState extends ConsumerState<_ModelPicker> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 10,
     children: [
-      Choices<String>(
+      Select<String>(
+        label: 'Provayder',
         options: {for (final p in _providers) p: p},
         value: _provider,
         onChanged: (p) {

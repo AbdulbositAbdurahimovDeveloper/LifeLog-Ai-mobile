@@ -91,7 +91,7 @@ class ProfileScreen extends ConsumerWidget {
           RowTile(
             leading: Icon(AppIcons.adminPanelSettingsOutlined),
             title: 'Admin panel',
-            subtitle: 'Foydalanuvchilar, statistika, AI model',
+            subtitle: "Foydalanuvchilar, statistika, AI model, e'lon",
             onTap: () => _open(context, const AdminScreen()),
           ),
           const SizedBox(height: 12),
@@ -127,7 +127,7 @@ class ProfileScreen extends ConsumerWidget {
         Section(
           title: 'Mavzu',
           children: [
-            Choices<ThemeMode>(
+            Select<ThemeMode>(
               options: const {
                 ThemeMode.system: 'Tizim',
                 ThemeMode.light: "Yorug'",

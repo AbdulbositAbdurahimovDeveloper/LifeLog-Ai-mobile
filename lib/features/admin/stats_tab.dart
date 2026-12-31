@@ -144,18 +144,30 @@ class _StatsTabState extends ConsumerState<StatsTab> {
     return Section(
       title: 'Kunma-kun',
       children: [
-        Choices<int>(
-          options: const {7: '7 kun', 30: '30 kun', 90: '90 kun'},
-          value: _days,
-          onChanged: (v) => setState(() {
-            _days = v;
-            _picked = null;
-          }),
-        ),
-        Choices<String>(
-          options: _metrics,
-          value: _metric,
-          onChanged: (v) => setState(() => _metric = v),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Select<int>(
+                label: 'Davr',
+                options: const {7: '7 kun', 30: '30 kun', 90: '90 kun'},
+                value: _days,
+                onChanged: (v) => setState(() {
+                  _days = v;
+                  _picked = null;
+                }),
+              ),
+            ),
+            Expanded(
+              child: Select<String>(
+                label: "Ko'rsatkich",
+                options: _metrics,
+                value: _metric,
+                onChanged: (v) => setState(() => _metric = v),
+              ),
+            ),
+          ],
         ),
         if (points.isNotEmpty) ...[
           Text(

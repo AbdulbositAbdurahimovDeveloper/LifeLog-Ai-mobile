@@ -4,7 +4,13 @@ import 'package:calorie/core/glass.dart';
 import 'package:calorie/core/open_url.dart';
 import 'package:calorie/core/token_store.dart';
 import 'package:calorie/features/auth/google.dart';
+import 'package:calorie/features/day/history_screen.dart';
+import 'package:calorie/features/day/today_screen.dart';
+import 'package:calorie/features/profile/profile_screen.dart';
+import 'package:calorie/features/profile/security_screen.dart';
 import 'package:calorie/features/push/push.dart';
+import 'package:calorie/features/update/update_page.dart';
+import 'package:calorie/features/weight/weight_screen.dart';
 import 'package:calorie/main.dart';
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -281,6 +287,35 @@ void main() {
       push.opened.add('/today');
       await tester.pumpAndSettle();
       expect(find.text('Salom, Ali'), findsOneWidget);
+    });
+
+    testWidgets("saytdagi har bir sahifa havolasi o'z ekranini ochadi", (
+      tester,
+    ) async {
+      final screens = <String, Type>{
+        '/': TodayScreen,
+        '/today': TodayScreen,
+        '/history': HistoryScreen,
+        '/weight': WeightScreen,
+        '/profile': ProfileScreen,
+        '/profile/security': SecurityScreen,
+        '/android': UpdatePage,
+      };
+      // Yangi sahifa qo'shilsa, bu yerda ham ko'rinsin
+      expect({...screens.keys, '/notifications'}, appPages.keys.toSet());
+
+      final push = FakePush();
+      await start(tester, signedIn: true, push: push);
+      for (final MapEntry(key: link, value: screen) in screens.entries) {
+        push.opened.add(link);
+        await tester.pumpAndSettle();
+        expect(find.byType(screen).hitTestable(), findsOneWidget, reason: link);
+      }
+      // Ustma-ust ochilgan sahifalar yig'ilib qolmaydi
+      push.opened.add('/weight');
+      await tester.pumpAndSettle();
+      expect(find.byType(UpdatePage), findsNothing);
+      expect(find.byType(SecurityScreen), findsNothing);
     });
 
     testWidgets('yopiq ilovani ochgan xabar va ishlamagan Firebase', (
@@ -684,6 +719,7 @@ void main() {
     await tap(tester, find.text('Profil').last);
     await tap(tester, find.text('80 kg'));
     await tester.enterText(field('Vazn'), '79,5');
+    await tap(tester, find.text("Yangi o'lchov"));
     await tap(tester, find.text('Xato yozgan edim'));
     await tap(tester, button('Saqlash'));
     final patch = backend.requests.firstWhere((r) => r.method == 'PATCH');
@@ -881,6 +917,148 @@ void main() {
     final delete = backend.requests.firstWhere((r) => r.method == 'DELETE');
     expect(delete.path, '/admin/users/2?confirm=2');
     expect(find.text('Foydalanuvchilar'), findsOneWidget);
+  });
+
+  testWidgets("admin: rol va saralash select'dan tanlanadi", (tester) async {
+    await start(
+      tester,
+      signedIn: true,
+      handler: (r) async => r.path.startsWith('/admin/users?')
+          ? ok({
+              'content': [_user],
+              'page': 0,
+              'totalPages': 1,
+              'totalElements': 1,
+            })
+          : r.path == '/me'
+          ? ok({..._me, 'role': 'ADMIN'})
+          : await healthy(r),
+    );
+    await tap(tester, find.text('Profil').last);
+    await tap(tester, find.text('Admin panel'));
+    Map<String, String> query() => Uri.parse(
+      backend.requests
+          .lastWhere((r) => r.path.startsWith('/admin/users?'))
+          .path,
+    ).queryParameters;
+    // Ro'yxat bosilmaguncha yopiq
+    expect(find.text('Bloklangan'), findsNothing);
+
+    await tap(tester, find.text('Hammasi'));
+    await tap(tester, find.text('Bloklangan'));
+    expect(query()['role'], 'BLOCKED');
+    expect(find.text('Hammasi'), findsNothing);
+
+    await tap(tester, find.text('Yangilar'));
+    await tap(tester, find.text('Ism').last);
+    expect(query(), containsPair('sort', 'name,asc'));
+    expect(query(), containsPair('role', 'BLOCKED'));
+  });
+
+  group("admin: e'lon", () {
+    const path = '/admin/notifications';
+    List<RequestOptions> posts() => backend.requests
+        .where((r) => r.path == path && r.method == 'POST')
+        .toList();
+    final toMe = find.widgetWithText(OutlinedButton, "O'zimga yuborish");
+
+    Future<void> open(
+      WidgetTester tester, [
+      Map<String, ResponseBody Function()> overrides = const {},
+    ]) async {
+      await start(
+        tester,
+        signedIn: true,
+        handler: withOverrides({
+          '/me': () => ok({..._me, 'role': 'ADMIN'}),
+          path: () => ok({'users': 12, 'devices': 15}),
+          '$path/reach?audience=ALL': () => ok({'users': 12, 'devices': 15}),
+          ...overrides,
+        }),
+      );
+      await tap(tester, find.text('Profil').last);
+      await tap(tester, find.text('Admin panel'));
+      await tap(tester, find.text("E'lon").last);
+    }
+
+    Future<void> write(WidgetTester tester) async {
+      await tester.enterText(field('Sarlavha'), ' Yangilik ');
+      await tester.enterText(field('Matn'), 'Ilova yangilandi');
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets("o'zimga: tanlangan sahifa bilan ketadi", (tester) async {
+      await open(tester);
+      expect(tester.widget<OutlinedButton>(toMe).enabled, isFalse);
+      await write(tester);
+      await tap(tester, find.text('Bosh sahifa'));
+      await tap(tester, find.text('Tarix').last);
+      await tap(tester, toMe);
+      expect(posts().single.data, {
+        'title': 'Yangilik',
+        'body': 'Ilova yangilandi',
+        'link': '/history',
+        'audience': 'ME',
+      });
+      expect(find.textContaining('15 ta qurilma'), findsOneWidget);
+
+      // Uzun sarlavha yuborilmaydi
+      await tester.enterText(field('Sarlavha'), 'a' * 101);
+      await tester.pumpAndSettle();
+      expect(find.text('101/100'), findsOneWidget);
+      expect(tester.widget<OutlinedButton>(toMe).enabled, isFalse);
+    });
+
+    testWidgets('hammaga: faqat tasdiqdan keyin ketadi, forma tozalanadi', (
+      tester,
+    ) async {
+      await open(tester);
+      await write(tester);
+      await tap(tester, button('Hammaga yuborish'));
+      expect(find.textContaining('12 kishi, 15 qurilma'), findsOneWidget);
+      await tap(tester, find.text('Bekor qilish'));
+      expect(posts(), isEmpty);
+
+      await tap(tester, button('Hammaga yuborish'));
+      await tap(tester, find.text('Ha, hammaga yuborish'));
+      expect(posts().single.data['audience'], 'ALL');
+      expect(posts().single.data['link'], '/');
+      expect(find.textContaining('Hammaga yuborildi: 12'), findsOneWidget);
+      expect(tester.widget<TextField>(field('Matn')).controller!.text, '');
+    });
+
+    testWidgets("javob yo'qolsa: ko'r-ko'rona qayta yubormaslik aytiladi", (
+      tester,
+    ) async {
+      await open(tester, {path: () => failure(502, 'INTERNAL_ERROR')});
+      await write(tester);
+      await tap(tester, toMe);
+      expect(find.textContaining("ketgan bo'lishi mumkin"), findsOneWidget);
+      expect(
+        tester.widget<TextField>(field('Matn')).controller!.text,
+        'Ilova yangilandi',
+      );
+    });
+
+    testWidgets("AI: matn qo'llanadi va ortga qaytariladi", (tester) async {
+      await open(tester, {
+        '$path/draft': () =>
+            ok({'title': 'AI sarlavha', 'body': 'AI matn', 'aiUsed': true}),
+      });
+      await write(tester);
+      await tap(tester, find.text('AI orqali tahrirlash'));
+      await tap(tester, button('Tayyorlash'));
+      final draft = backend.requests.firstWhere((r) => r.path == '$path/draft');
+      expect(draft.data['prompt'], 'Yangilik\n\nIlova yangilandi');
+      await tap(tester, button("Qo'llash"));
+      String body() => tester.widget<TextField>(field('Matn')).controller!.text;
+      expect(body(), 'AI matn');
+      expect(posts(), isEmpty);
+
+      await tap(tester, find.text('Ortga'));
+      expect(body(), 'Ilova yangilandi');
+      expect(find.text('Ortga'), findsNothing);
+    });
   });
 
   testWidgets('parol almashgach kirish ekrani ochiladi', (tester) async {
@@ -1316,6 +1494,36 @@ void main() {
     expect(find.text('Odamlar'), findsWidgets);
     await tapTab(tester, 3);
     expect(find.text('Jurnal'), findsWidgets);
+  }, variant: phones);
+
+  testWidgets("shisha: e'lon kichik ekran va katta shriftda sig'adi", (
+    tester,
+  ) async {
+    await tester.runAsync(loadInter);
+    phone(tester, size: const Size(320, 568));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await start(
+      tester,
+      signedIn: true,
+      handler: withOverrides({
+        '/me': () => ok({..._me, 'role': 'ADMIN'}),
+      }),
+    );
+    await tapTab(tester, 3, settle: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tapTab(tester, 3);
+    await tester.tapAt(
+      Offset(
+        16 + (320 - 32) * 3.5 / 5,
+        tester.getCenter(find.byType(GlassTabs)).dy,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("E'lon yuborish"), findsWidgets);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(button('Hammaga yuborish').hitTestable(), findsOneWidget);
   }, variant: phones);
 
   testWidgets('shisha: kichik ekran va katta shrift', (tester) async {

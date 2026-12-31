@@ -18,6 +18,7 @@ import '../meals/add_meal.dart';
 import '../profile/onboarding_screen.dart';
 import '../profile/profile.dart';
 import '../profile/profile_screen.dart';
+import '../profile/security_screen.dart';
 import '../push/push.dart';
 import '../update/update_page.dart';
 import '../weight/weight_screen.dart';
@@ -107,12 +108,26 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   /// Bosilgan xabarning sahifasi. Notanish havolada ilova shunchaki ochiladi.
   void _openLink(String? link) {
-    if (!mounted || Uri.tryParse(link ?? '')?.path != '/today') return;
+    final (tab, page) = switch (Uri.tryParse(link ?? '')?.path) {
+      '/' || '/today' => (0, null),
+      '/history' => (1, null),
+      '/weight' => (2, null),
+      '/profile' => (3, null),
+      '/profile/security' => (3, const SecurityScreen()),
+      '/android' => (3, const UpdatePage()),
+      // '/notifications' sahifasi ilovada hali yo'q
+      _ => (null, null),
+    };
+    if (!mounted || tab == null) return;
     Navigator.popUntil(context, (route) => route.isFirst);
     setState(() {
-      _tab = 0;
-      _todayOpened++;
+      _tab = tab;
+      _visited.add(tab);
+      if (tab == 0) _todayOpened++;
     });
+    if (page != null) {
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+    }
   }
 
   /// Admin "Profil" ni ikki marta bossa, panel ochiladi. `onDoubleTap`
