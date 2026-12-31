@@ -61,7 +61,8 @@ Telefonda birinchi marta, ikkalasi ham shart:
 Bepul Apple ID imzosi 7 kun ishlaydi. Keyin telefonni ulab, `tool/iphone.sh` takrorlanadi;
 ilovani o'chirmang, ustidan o'rnatiladi.
 
-Google bilan kirish iPhone uchun hali sozlanmagan (iOS client id yo'q), email bilan kiriladi.
+Google bilan kirish: iOS OAuth client (`LifeLog AI iOS`) ID'lari `ios/Runner/Info.plist` da. Telefonda hali
+sinalmagan: xtool bundle ID'ga `XTL-...` qo'shadi, client esa `uz.abdulbosit.calorie` ga ochilgan.
 
 ### Muammo chiqsa
 

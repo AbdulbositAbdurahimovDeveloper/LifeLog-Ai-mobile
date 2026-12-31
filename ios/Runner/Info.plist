@@ -24,6 +24,23 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Google bilan kirish: iOS client, server token'ni tekshiradigan sayt client'i
+	     (lib/features/auth/google.dart dagi bilan bir xil) va ilovaga qaytish manzili -->
+	<key>GIDClientID</key>
+	<string>1002955794129-qgpf838juoadkm2e56b0nh5acgrkb55n.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>1002955794129-23o2ongvm0digeqklp32i2c44k6ur5gr.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.1002955794129-qgpf838juoadkm2e56b0nh5acgrkb55n</string>
+			</array>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
