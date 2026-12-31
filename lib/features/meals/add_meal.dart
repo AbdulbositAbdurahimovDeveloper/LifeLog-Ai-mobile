@@ -49,7 +49,7 @@ Future<void> _addMeal(
   );
 }
 
-/// iPhone'dagi "+": yo'llar varaqda emas, tugmaning o'zidan aylanib chiqadi.
+/// Shisha "+": yo'llar varaqda emas, tugmaning o'zidan aylanib chiqadi.
 class AddMealButton extends ConsumerWidget {
   const AddMealButton({super.key});
 
@@ -142,7 +142,7 @@ class _Recent extends ConsumerWidget {
           if ((meal.title ?? '').isNotEmpty) meal.title!,
     }.take(6);
     if (recent.isEmpty) return const SizedBox.shrink();
-    // iPhone'da varaqda emas, xira fon ustida turadi
+    // Shisha ko'rinishda varaqda emas, xira fon ustida turadi
     final column = Column(
       crossAxisAlignment: liquidGlass
           ? CrossAxisAlignment.end

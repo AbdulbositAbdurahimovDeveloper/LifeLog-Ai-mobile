@@ -95,7 +95,7 @@ ThemeData appTheme(Brightness brightness) {
   return ThemeData(
     brightness: brightness,
     fontFamily: 'Inter',
-    // iPhone'da to'lqin yo'q: bosilgan joy shunchaki to'qlashadi
+    // Shisha ko'rinishda to'lqin yo'q: bosilgan joy shunchaki to'qlashadi
     splashFactory: liquidGlass ? NoSplash.splashFactory : null,
     highlightColor: liquidGlass ? c.ink.withValues(alpha: .08) : null,
     // Shisha dialog va panel yozuvlari ham ilova shriftida

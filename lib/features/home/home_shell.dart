@@ -114,7 +114,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (!didPop) _go(0);
       },
       child: Scaffold(
-        // iPhone'da kontent suzuvchi shisha panel ostidan o'tadi
+        // Kontent suzuvchi shisha panel ostidan o'tadi
         extendBody: liquidGlass,
         body: IndexedStack(
           index: _tab,

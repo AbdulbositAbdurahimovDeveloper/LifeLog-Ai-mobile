@@ -398,15 +398,10 @@ void main() {
 
   testWidgets('chiqish: token serverda ham bekor qilinadi', (tester) async {
     await start(tester, signedIn: true);
-    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Profil').last);
     await tap(tester, find.text('Chiqish'));
-    await tap(
-      tester,
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Chiqish'),
-      ),
-    );
+    // Endi dialogdagi tugma
+    await tap(tester, find.text('Chiqish').last);
     expect(button('Kirish'), findsOneWidget);
     expect(await TokenStore().readRefresh(), isNull);
     final logout = backend.requests.firstWhere((r) => r.path == '/auth/logout');
@@ -438,10 +433,13 @@ void main() {
     for (final tab in ['Tarix', 'Vazn', 'Profil']) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -3000),
+      );
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.byTooltip("Ovqat qo'shish"));
+    await tester.tap(find.byType(GlassFanButton));
     await tester.pumpAndSettle();
     expect(find.text('Kamera'), findsOneWidget);
   });
@@ -450,7 +448,7 @@ void main() {
     tester,
   ) async {
     await start(tester, signedIn: true);
-    await tap(tester, find.byTooltip("Ovqat qo'shish"));
+    await tap(tester, find.byType(GlassFanButton));
     await tap(tester, find.text('Yozish'));
     await tester.enterText(field('Ovqat matni'), 'palov');
     await tester.pumpAndSettle();
@@ -485,7 +483,7 @@ void main() {
 
   testWidgets("tarix: oldingi hafta so'raladi", (tester) async {
     await start(tester, signedIn: true);
-    await tap(tester, find.text('Tarix'));
+    await tap(tester, find.text('Tarix').last);
     expect(find.text("Kunlik o'rtacha 1\u00A0400 kcal"), findsOneWidget);
     await tap(tester, find.byTooltip('Oldingi hafta'));
     expect(backend.count('/days/week?end=2026-12-10'), 1);
@@ -507,7 +505,7 @@ void main() {
 
   testWidgets("profil: bitta ko'rsatkich alohida o'zgaradi", (tester) async {
     await start(tester, signedIn: true);
-    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Profil').last);
     await tap(tester, find.text('Maqsad'));
     await tap(tester, find.text('Saqlash'));
     final patch = backend.requests.firstWhere((r) => r.method == 'PATCH');
@@ -518,7 +516,7 @@ void main() {
     tester,
   ) async {
     await start(tester, signedIn: true);
-    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Profil').last);
     await tap(tester, find.text('80 kg'));
     await tester.enterText(field('Vazn'), '79,5');
     await tap(tester, find.text('Xato yozgan edim'));
@@ -571,18 +569,29 @@ void main() {
     // Uch tugmali navigatsiya paneli
     tester.view.padding = const FakeViewPadding(bottom: 48);
     tester.view.viewPadding = const FakeViewPadding(bottom: 48);
-    await tap(tester, find.byTooltip("Ovqat qo'shish"));
+    await tester.pumpAndSettle();
+    final plus = find.byType(GlassFanButton);
+    expect(tester.getRect(plus).bottom, lessThanOrEqualTo(2400 - 48));
 
-    final content = find
-        .descendant(of: find.byType(BottomSheet), matching: find.byType(Column))
-        .first;
-    expect(tester.getBottomLeft(content).dy, lessThanOrEqualTo(2400 - 48));
+    await tap(tester, plus);
+    for (final way in ['Galereya', 'Kamera', 'Yozish']) {
+      expect(tester.getRect(find.text(way)).bottom, lessThan(2400 - 48));
+    }
+    await tap(tester, plus);
+
+    // Pastdan chiqadigan varaq ham
+    await tap(tester, find.text('Profil').last);
+    await tap(tester, find.text('Vaqti'));
+    expect(
+      tester.getRect(button('Tanlash')).bottom,
+      lessThanOrEqualTo(2400 - 48),
+    );
   });
 
   Future<void> openCamera(WidgetTester tester, FakeCamera camera) async {
     CameraPlatform.instance = camera;
     await start(tester, signedIn: true);
-    await tap(tester, find.byTooltip("Ovqat qo'shish"));
+    await tap(tester, find.byType(GlassFanButton));
     await tap(tester, find.text('Kamera'));
   }
 
@@ -634,7 +643,7 @@ void main() {
     expect(find.textContaining('kamera ruxsatini yoqing'), findsOneWidget);
     expect(find.byTooltip('Rasmga olish'), findsNothing);
 
-    await tap(tester, find.byTooltip('Yopish'));
+    await tap(tester, find.byIcon(CupertinoIcons.xmark));
     expect(find.text('Salom, Ali'), findsOneWidget);
   });
 
@@ -664,7 +673,7 @@ void main() {
     expect(find.text('Foydalanuvchilar'), findsOneWidget);
 
     // Orqaga qaytgach bitta bosish panelni qayta ochmaydi
-    await tap(tester, find.byTooltip('Orqaga'));
+    await tap(tester, find.byIcon(CupertinoIcons.back));
     await tap(tester, find.text('Profil').last);
     expect(find.text('Foydalanuvchilar'), findsNothing);
   });
@@ -688,7 +697,7 @@ void main() {
         '/me': () => ok({..._me, 'role': 'ADMIN'}),
       }),
     );
-    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Profil').last);
     await tap(tester, find.text('Admin panel'));
     await tap(tester, find.text('Vali'));
     await tap(tester, find.widgetWithText(OutlinedButton, 'Bloklash'));
@@ -711,7 +720,7 @@ void main() {
 
   testWidgets('parol almashgach kirish ekrani ochiladi', (tester) async {
     await start(tester, signedIn: true);
-    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Profil').last);
     await tap(tester, find.text('Xavfsizlik'));
     await tester.enterText(field('Joriy parol'), 'password123');
     await tester.enterText(field('Yangi parol'), 'password456');
@@ -823,7 +832,7 @@ void main() {
 
   testWidgets('xavfsizlik: Google akkaunt ulanadi', (tester) async {
     await start(tester, signedIn: true, google: () async => 'g-token');
-    await tap(tester, find.text('Profil'));
+    await tap(tester, find.text('Profil').last);
     await tap(tester, find.text('Xavfsizlik'));
     await tap(tester, find.text("Google'ni ulash"));
 
@@ -833,8 +842,11 @@ void main() {
     expect(link.data, {'idToken': 'g-token'});
   });
 
-  // iPhone: Liquid Glass ko'rinishi, Android'da u umuman chizilmaydi
-  final iphone = TargetPlatformVariant.only(TargetPlatform.iOS);
+  // Liquid Glass ko'rinishi iPhone va Android'da bir xil ishlaydi
+  const phones = TargetPlatformVariant({
+    TargetPlatform.iOS,
+    TargetPlatform.android,
+  });
 
   /// iPhone 14 Pro Max: kamera o'yig'i va pastki chiziq bilan.
   void phone(WidgetTester tester, {Size size = const Size(430, 932)}) {
@@ -866,14 +878,7 @@ void main() {
     settle ? await tester.pumpAndSettle() : await tester.pump();
   }
 
-  testWidgets("Android: shisha yo'q, avvalgi panel turadi", (tester) async {
-    await start(tester, signedIn: true);
-    expect(find.byType(GlassTabs), findsNothing);
-    expect(find.byIcon(Icons.today), findsOneWidget);
-    expect(find.byIcon(CupertinoIcons.person), findsNothing);
-  });
-
-  testWidgets("iPhone: bo'limlar shisha panel bilan almashadi", (tester) async {
+  testWidgets("shisha: bo'limlar shisha panel bilan almashadi", (tester) async {
     phone(tester);
     await start(tester, signedIn: true);
     expect(find.text('Salom, Ali'), findsOneWidget);
@@ -890,7 +895,7 @@ void main() {
       tester.getRect(find.text('Chiqish')).bottom,
       lessThan(tester.getRect(find.byType(GlassTabs)).top + 12),
     );
-  }, variant: iphone);
+  }, variant: phones);
 
   const ways = ['Galereya', 'Kamera', 'Yozish'];
 
@@ -949,7 +954,7 @@ void main() {
     }
   }
 
-  testWidgets('iPhone: "+" dan uchta tugma chiqadi, matn bilan qo\'shiladi', (
+  testWidgets('shisha: "+" dan uchta tugma chiqadi, matn bilan qo\'shiladi', (
     tester,
   ) async {
     await tester.runAsync(loadInter);
@@ -965,9 +970,9 @@ void main() {
     await tester.tap(button('Tahlil qilish'));
     await tester.pumpAndSettle();
     expect(find.text('Qancha yedingiz?'), findsOneWidget);
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets('iPhone: "+" menyusi × va tashqariga bosib yopiladi', (
+  testWidgets('shisha: "+" menyusi × va tashqariga bosib yopiladi', (
     tester,
   ) async {
     phone(tester);
@@ -992,9 +997,9 @@ void main() {
       expect(find.text('Kamera'), findsNothing);
       expect(find.text('Salom, Ali'), findsOneWidget);
     }
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets('iPhone: ikki marta tez bosilsa ham bitta sahifa ochiladi', (
+  testWidgets('shisha: ikki marta tez bosilsa ham bitta sahifa ochiladi', (
     tester,
   ) async {
     phone(tester);
@@ -1009,9 +1014,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Salom, Ali'), findsOneWidget);
     expect(find.byType(GlassFanButton).hitTestable(), findsOneWidget);
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets("iPhone: avval yegan ovqati menyudan bir bosishda", (
+  testWidgets("shisha: avval yegan ovqati menyudan bir bosishda", (
     tester,
   ) async {
     phone(tester);
@@ -1027,9 +1032,9 @@ void main() {
       tester.widget<EditableText>(find.byType(EditableText)).controller.text,
       'Osh',
     );
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets('iPhone: shisha tugma sahifadan orqaga qaytaradi', (
+  testWidgets('shisha: shisha tugma sahifadan orqaga qaytaradi', (
     tester,
   ) async {
     phone(tester);
@@ -1040,18 +1045,18 @@ void main() {
     await tester.tap(find.byIcon(CupertinoIcons.back));
     await tester.pumpAndSettle();
     expect(find.text('Salom, Ali'), findsOneWidget);
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets("iPhone: tortilganda ma'lumot yangilanadi", (tester) async {
+  testWidgets("shisha: tortilganda ma'lumot yangilanadi", (tester) async {
     phone(tester);
     await start(tester, signedIn: true);
     final before = backend.count('/days/today');
     await tester.fling(find.text('Bugun').first, const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
     expect(backend.count('/days/today'), greaterThan(before));
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets('iPhone: eslatma kaliti va vaqti', (tester) async {
+  testWidgets('shisha: eslatma kaliti va vaqti', (tester) async {
     phone(tester, size: const Size(430, 2400));
     await start(tester, signedIn: true);
     await tapTab(tester, 3);
@@ -1070,9 +1075,9 @@ void main() {
       {'reminderTime': '20:30'},
       {'reminderEnabled': false},
     ]);
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets("iPhone: klaviatura varaqdagi maydonni to'smaydi", (
+  testWidgets("shisha: klaviatura varaqdagi maydonni to'smaydi", (
     tester,
   ) async {
     phone(tester);
@@ -1086,9 +1091,9 @@ void main() {
       tester.getRect(button('Saqlash').last).bottom,
       lessThanOrEqualTo(932 - 336),
     );
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets('iPhone: chiqish shisha dialogda tasdiqlanadi', (tester) async {
+  testWidgets('shisha: chiqish shisha dialogda tasdiqlanadi', (tester) async {
     phone(tester, size: const Size(430, 2400));
     await start(tester, signedIn: true);
     await tapTab(tester, 3);
@@ -1102,9 +1107,9 @@ void main() {
     await tester.tap(find.text('Chiqish').last);
     await tester.pumpAndSettle();
     expect(button('Kirish'), findsOneWidget);
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets('iPhone: admin panel Profil ikki marta bosilganda ochiladi', (
+  testWidgets('shisha: admin panel Profil ikki marta bosilganda ochiladi', (
     tester,
   ) async {
     phone(tester);
@@ -1121,9 +1126,9 @@ void main() {
     expect(find.text('Odamlar'), findsWidgets);
     await tapTab(tester, 3);
     expect(find.text('Jurnal'), findsWidgets);
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets('iPhone: kichik ekran va katta shrift', (tester) async {
+  testWidgets('shisha: kichik ekran va katta shrift', (tester) async {
     await tester.runAsync(loadInter);
     phone(tester, size: const Size(320, 568));
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
@@ -1136,9 +1141,9 @@ void main() {
     }
     await openFan(tester);
     expectFanFits(tester, const Size(320, 568));
-  }, variant: iphone);
+  }, variant: phones);
 
-  testWidgets('iPhone: kamera shisha tugmalar bilan ochiladi va yopiladi', (
+  testWidgets('shisha: kamera shisha tugmalar bilan ochiladi va yopiladi', (
     tester,
   ) async {
     CameraPlatform.instance = FakeCamera();
@@ -1155,5 +1160,5 @@ void main() {
     await tester.tap(find.byIcon(CupertinoIcons.xmark));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Rasmga olish'), findsNothing);
-  }, variant: iphone);
+  }, variant: phones);
 }

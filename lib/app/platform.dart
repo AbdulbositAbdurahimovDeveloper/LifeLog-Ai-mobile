@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// iPhone'da Liquid Glass ko'rinishi, Android'da avvalgi Material.
-bool get liquidGlass => defaultTargetPlatform == TargetPlatform.iOS;
+/// Liquid Glass ko'rinishi: iPhone va Android'da.
+bool get liquidGlass =>
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.android;

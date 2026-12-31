@@ -17,8 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/icons.dart';
 import '../app/theme.dart';
 
-/// iPhone uchun Liquid Glass qismlari. Faqat `liquidGlass` bo'lganda
-/// ishlatiladi: Android'da bu fayldan hech narsa chizilmaydi.
+/// Liquid Glass qismlari. Faqat `liquidGlass` bo'lganda ishlatiladi.
 ///
 /// Shisha faqat boshqaruv qatlamida turadi (panel, tugma, varaq, dialog).
 /// Kartochkalar tekis: raqamlar o'qilsin va aylantirish silliq bo'lsin.
@@ -26,6 +25,8 @@ import '../app/theme.dart';
 /// Shader'larni oldindan tayyorlaydi: birinchi ochilishda qotmasin.
 Future<void> prepareGlass() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Android: kontent tizim panellari ostidan ham o'tadi
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await LiquidGlassWidgets.initialize();
 }
 
@@ -44,6 +45,13 @@ Widget glassBridge(BuildContext context, Widget? child) =>
     CupertinoUiCompatibilityBridge(
       child: IconTheme(data: Theme.of(context).iconTheme, child: child!),
     );
+
+/// Android'ning pastdagi uchta tugmasi egallagan joy (48). iPhone va
+/// Android'dagi ingichka chiziqda 0: unga yaqin tursa bo'ladi.
+double _systemButtons(BuildContext context) {
+  final inset = MediaQuery.viewPaddingOf(context).bottom;
+  return inset > 40 ? inset : 0;
+}
 
 typedef GlassTabItem = ({Widget icon, Widget activeIcon, String label});
 
@@ -66,20 +74,28 @@ class GlassTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final bg = Theme.of(context).scaffoldBackgroundColor;
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    final buttons = _systemButtons(context);
     return Container(
       // Ro'yxat panel ortida keskin kesilmay, asta so'nadi
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [bg.withValues(alpha: 0), bg.withValues(alpha: .85)],
+          colors: [
+            bg.withValues(alpha: 0),
+            // Tizim tugmalari orqasidan matn ko'rinib turmasin
+            bg.withValues(alpha: buttons > 0 ? 1 : .85),
+          ],
+          stops: buttons > 0 ? const [0, .6] : null,
         ),
       ),
       padding: EdgeInsets.fromLTRB(
         16,
         12,
         16,
-        max(MediaQuery.viewPaddingOf(context).bottom - 20, 4),
+        // Pastdagi ingichka chiziq panelga tegmasin
+        buttons > 0 ? buttons : (inset > 0 ? 14 : 4),
       ),
       child: Row(
         children: [
@@ -528,7 +544,12 @@ Future<T?> showGlassSheet<T>(BuildContext context, WidgetBuilder builder) =>
               20,
               24,
               20,
-              20 + MediaQuery.viewInsetsOf(context).bottom,
+              // Klaviatura ochiq bo'lsa u tizim tugmalarini ham qoplaydi
+              20 +
+                  max(
+                    MediaQuery.viewInsetsOf(context).bottom,
+                    _systemButtons(context),
+                  ),
             ),
             child: builder(context),
           ),
@@ -587,7 +608,7 @@ class GlassToggleSwitch extends StatelessWidget {
   );
 }
 
-/// iPhone'dagi aylanadigan soat.
+/// Aylanadigan soat.
 class GlassTimeWheel extends StatelessWidget {
   const GlassTimeWheel({
     super.key,
@@ -619,7 +640,15 @@ class GlassTimeWheel extends StatelessWidget {
 }
 
 /// Soat va batareya yozuvi fonga mos: mavzu tizimnikidan farq qilsa ham.
-SystemUiOverlayStyle statusBarStyle(BuildContext context) =>
-    Theme.brightnessOf(context) == Brightness.dark
-    ? SystemUiOverlayStyle.light
-    : SystemUiOverlayStyle.dark;
+SystemUiOverlayStyle statusBarStyle(BuildContext context) {
+  final dark = Theme.brightnessOf(context) == Brightness.dark;
+  return (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+      .copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: dark
+            ? Brightness.light
+            : Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
+      );
+}

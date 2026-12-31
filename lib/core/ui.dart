@@ -250,7 +250,7 @@ class AppPage extends StatelessWidget {
   );
 }
 
-/// iPhone sahifasi: kontent shisha panel ostidan o'tadi, tortib yangilash
+/// Shisha sahifa: kontent shisha panel ostidan o'tadi, tortib yangilash
 /// Apple uslubida.
 class _GlassPage extends StatefulWidget {
   const _GlassPage({
@@ -462,7 +462,7 @@ class Section extends StatelessWidget {
   );
 }
 
-/// Qator va kunlar burchagi: iPhone'da Apple'niki kabi silliq egri.
+/// Qator va kunlar burchagi: shisha ko'rinishda Apple'niki kabi silliq egri.
 ShapeBorder get tileShape => liquidGlass
     ? RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(20))
     : RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));

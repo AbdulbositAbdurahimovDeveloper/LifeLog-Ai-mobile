@@ -1,7 +1,7 @@
 name: calorie
 description: "LifeLog AI: ovqat kundaligi mobil ilovasi."
 publish_to: 'none'
-version: 0.4.4+13
+version: 0.5.0+14
 
 environment:
   sdk: ^3.14.4

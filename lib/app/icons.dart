@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'platform.dart';
 
-/// Ikonkalar: Android'da Material, iPhone'da Apple uslubidagi juftlari.
+/// Ikonkalar: Material va shisha ko'rinish uchun Apple uslubidagi juftlari.
 /// Nomlari [Icons] dagi bilan bir xil.
 abstract final class AppIcons {
   static IconData _pick(IconData material, IconData apple) =>
