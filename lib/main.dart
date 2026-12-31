@@ -1,16 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app/platform.dart';
 import 'app/theme.dart';
 import 'app/theme_mode.dart';
 import 'core/api_error.dart';
+import 'core/glass.dart';
 import 'core/widgets.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/update/update_screen.dart';
 
-void main() {
+Future<void> main() async {
+  if (liquidGlass) await prepareGlass();
   // Xatoda o'zi qayta urinmaydi: odam "Qayta urinish" ni bosadi
   runApp(ProviderScope(retry: (_, _) => null, child: const CalorieApp()));
 }
@@ -33,15 +36,17 @@ class _CalorieAppState extends ConsumerState<CalorieApp> {
         _navigator.currentState?.popUntil((route) => route.isFirst);
       }
     });
-    return MaterialApp(
+    final app = MaterialApp(
       navigatorKey: _navigator,
       title: 'LifeLog AI',
       debugShowCheckedModeBanner: false,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
+      builder: liquidGlass ? glassBridge : null,
       home: const UpdateGate(child: _Home()),
     );
+    return liquidGlass ? glassRoot(app) : app;
   }
 }
 
@@ -53,7 +58,7 @@ class _Home extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) =>
       switch (ref.watch(authProvider)) {
         AsyncValue(isLoading: true) => const AppBackground(
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(child: CircularProgressIndicator.adaptive()),
         ),
         AsyncError(:final error) => _StartError(error),
         AsyncValue(value: _?) => const HomeShell(),

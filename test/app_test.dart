@@ -1,10 +1,13 @@
 import 'package:calorie/core/api_client.dart';
 import 'package:calorie/core/api_error.dart';
+import 'package:calorie/core/glass.dart';
 import 'package:calorie/core/open_url.dart';
 import 'package:calorie/core/token_store.dart';
 import 'package:calorie/features/auth/google.dart';
 import 'package:calorie/main.dart';
 import 'package:camera_platform_interface/camera_platform_interface.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoDatePicker, CupertinoIcons;
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -829,4 +832,328 @@ void main() {
     );
     expect(link.data, {'idToken': 'g-token'});
   });
+
+  // iPhone: Liquid Glass ko'rinishi, Android'da u umuman chizilmaydi
+  final iphone = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+  /// iPhone 14 Pro Max: kamera o'yig'i va pastki chiziq bilan.
+  void phone(WidgetTester tester, {Size size = const Size(430, 932)}) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: 34);
+    addTearDown(tester.view.reset);
+  }
+
+  /// Paneldagi [index]-bo'limni bosadi: yozuvlari linza uchun ikki nusxada.
+  Future<void> tapTab(
+    WidgetTester tester,
+    int index, {
+    bool settle = true,
+  }) async {
+    final bar = tester.getRect(find.byType(GlassTabs));
+    final action = find.descendant(
+      of: find.byType(GlassTabs),
+      matching: find.byType(GlassCircleButton),
+    );
+    final right = action.evaluate().isEmpty
+        ? bar.right - 16
+        : tester.getRect(action).left - 8;
+    final left = bar.left + 16;
+    await tester.tapAt(
+      Offset(left + (right - left) * (index + .5) / 4, bar.top + 45),
+    );
+    settle ? await tester.pumpAndSettle() : await tester.pump();
+  }
+
+  testWidgets("Android: shisha yo'q, avvalgi panel turadi", (tester) async {
+    await start(tester, signedIn: true);
+    expect(find.byType(GlassTabs), findsNothing);
+    expect(find.byIcon(Icons.today), findsOneWidget);
+    expect(find.byIcon(CupertinoIcons.person), findsNothing);
+  });
+
+  testWidgets("iPhone: bo'limlar shisha panel bilan almashadi", (tester) async {
+    phone(tester);
+    await start(tester, signedIn: true);
+    expect(find.text('Salom, Ali'), findsOneWidget);
+    await tapTab(tester, 1);
+    expect(find.text("Kunlik o'rtacha 1\u00A0400 kcal"), findsOneWidget);
+    await tapTab(tester, 2);
+    expect(find.text('Oxirgi yozuvlar'), findsOneWidget);
+
+    // Eng oxirgi qator suzuvchi panel ostida qolib ketmaydi
+    await tapTab(tester, 3);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.text('Chiqish')).bottom,
+      lessThan(tester.getRect(find.byType(GlassTabs)).top + 12),
+    );
+  }, variant: iphone);
+
+  const ways = ['Galereya', 'Kamera', 'Yozish'];
+
+  Future<void> openFan(WidgetTester tester) async {
+    await tester.tap(find.byType(GlassFanButton));
+    await tester.pumpAndSettle();
+  }
+
+  /// Yozuv kengligi haqiqiy shriftda o'lchansin.
+  Future<void> loadInter() => (FontLoader(
+    'Inter',
+  )..addFont(rootBundle.load('assets/fonts/Inter.ttf'))).load();
+
+  /// Uchala tugma to'liq ekranda, bir-birini va yozuvlarni to'smaydi.
+  void expectFanFits(WidgetTester tester, Size screen) {
+    final circles = [
+      tester.getRect(find.byType(GlassFanButton)),
+      for (final icon in [
+        CupertinoIcons.photo_on_rectangle,
+        CupertinoIcons.camera,
+        CupertinoIcons.pencil,
+      ])
+        tester.getRect(
+          find
+              .ancestor(
+                of: find.byIcon(icon),
+                matching: find.byType(GlassCircleButton),
+              )
+              .first,
+        ),
+    ];
+    final labels = [
+      for (final way in ways)
+        // Yozuv atrofidagi oq fon bilan birga
+        const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 4,
+        ).inflateRect(tester.getRect(find.text(way))),
+    ];
+    for (final rect in [...circles, ...labels]) {
+      expect((Offset.zero & screen).expandToInclude(rect).size, screen);
+    }
+    for (final (i, a) in circles.indexed) {
+      for (final b in circles.skip(i + 1)) {
+        final gap = (a.center - b.center).distance - (a.width + b.width) / 2;
+        expect(gap, greaterThan(4));
+      }
+      for (final label in labels) {
+        final nearest = Offset(
+          a.center.dx.clamp(label.left, label.right),
+          a.center.dy.clamp(label.top, label.bottom),
+        );
+        final gap = (a.center - nearest).distance - a.width / 2;
+        expect(gap, greaterThan(2), reason: '$a va $label');
+      }
+    }
+  }
+
+  testWidgets('iPhone: "+" dan uchta tugma chiqadi, matn bilan qo\'shiladi', (
+    tester,
+  ) async {
+    await tester.runAsync(loadInter);
+    phone(tester);
+    await start(tester, signedIn: true);
+    await openFan(tester);
+    expectFanFits(tester, const Size(430, 932));
+
+    await tester.tap(find.text('Yozish'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Ovqat matni'), 'palov');
+    await tester.pumpAndSettle();
+    await tester.tap(button('Tahlil qilish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Qancha yedingiz?'), findsOneWidget);
+  }, variant: iphone);
+
+  testWidgets('iPhone: "+" menyusi × va tashqariga bosib yopiladi', (
+    tester,
+  ) async {
+    phone(tester);
+    await start(tester, signedIn: true);
+    final plus = tester.getCenter(find.byType(GlassFanButton));
+    for (final outside in [
+      plus,
+      const Offset(60, 880),
+      const Offset(60, 300),
+    ]) {
+      await openFan(tester);
+      expect(find.text('Kamera'), findsOneWidget);
+      await tester.tapAt(outside);
+      // Yopilayotganda yana bosilsa ham ostidagi sahifa yopilmaydi
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(plus);
+      await tester.pumpAndSettle();
+      if (find.text('Kamera').evaluate().isNotEmpty) {
+        await tester.tapAt(plus);
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Kamera'), findsNothing);
+      expect(find.text('Salom, Ali'), findsOneWidget);
+    }
+  }, variant: iphone);
+
+  testWidgets('iPhone: ikki marta tez bosilsa ham bitta sahifa ochiladi', (
+    tester,
+  ) async {
+    phone(tester);
+    await start(tester, signedIn: true);
+    await openFan(tester);
+    final write = tester.getCenter(find.text('Yozish'));
+    await tester.tapAt(write);
+    await tester.tapAt(write);
+    await tester.pumpAndSettle();
+    expect(field('Ovqat matni'), findsOneWidget);
+    await tester.tap(find.byIcon(CupertinoIcons.back));
+    await tester.pumpAndSettle();
+    expect(find.text('Salom, Ali'), findsOneWidget);
+    expect(find.byType(GlassFanButton).hitTestable(), findsOneWidget);
+  }, variant: iphone);
+
+  testWidgets("iPhone: avval yegan ovqati menyudan bir bosishda", (
+    tester,
+  ) async {
+    phone(tester);
+    // Harakatni kamaytirish yoqilgan: menyu aylanmasdan ochiladi
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await start(tester, signedIn: true);
+    await openFan(tester);
+    await tester.tap(find.widgetWithText(ActionChip, 'Osh'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      'Osh',
+    );
+  }, variant: iphone);
+
+  testWidgets('iPhone: shisha tugma sahifadan orqaga qaytaradi', (
+    tester,
+  ) async {
+    phone(tester);
+    await start(tester, signedIn: true);
+    await tester.tap(find.text('Osh'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ovqatni bekor qilish'), findsOneWidget);
+    await tester.tap(find.byIcon(CupertinoIcons.back));
+    await tester.pumpAndSettle();
+    expect(find.text('Salom, Ali'), findsOneWidget);
+  }, variant: iphone);
+
+  testWidgets("iPhone: tortilganda ma'lumot yangilanadi", (tester) async {
+    phone(tester);
+    await start(tester, signedIn: true);
+    final before = backend.count('/days/today');
+    await tester.fling(find.text('Bugun').first, const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(backend.count('/days/today'), greaterThan(before));
+  }, variant: iphone);
+
+  testWidgets('iPhone: eslatma kaliti va vaqti', (tester) async {
+    phone(tester, size: const Size(430, 2400));
+    await start(tester, signedIn: true);
+    await tapTab(tester, 3);
+    await tester.tap(find.text('Vaqti'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    await tester.tap(button('Tanlash'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(GlassToggleSwitch));
+    await tester.pumpAndSettle();
+    final sent = [
+      for (final r in backend.requests)
+        if (r.method == 'PATCH') r.data,
+    ];
+    expect(sent, [
+      {'reminderTime': '20:30'},
+      {'reminderEnabled': false},
+    ]);
+  }, variant: iphone);
+
+  testWidgets("iPhone: klaviatura varaqdagi maydonni to'smaydi", (
+    tester,
+  ) async {
+    phone(tester);
+    await start(tester, signedIn: true);
+    await tapTab(tester, 3);
+    await tester.tap(find.text("Bo'y"));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(button('Saqlash').last).bottom,
+      lessThanOrEqualTo(932 - 336),
+    );
+  }, variant: iphone);
+
+  testWidgets('iPhone: chiqish shisha dialogda tasdiqlanadi', (tester) async {
+    phone(tester, size: const Size(430, 2400));
+    await start(tester, signedIn: true);
+    await tapTab(tester, 3);
+    await tester.tap(find.text('Chiqish'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bekor qilish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profil'), findsWidgets);
+    await tester.tap(find.text('Chiqish'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chiqish').last);
+    await tester.pumpAndSettle();
+    expect(button('Kirish'), findsOneWidget);
+  }, variant: iphone);
+
+  testWidgets('iPhone: admin panel Profil ikki marta bosilganda ochiladi', (
+    tester,
+  ) async {
+    phone(tester);
+    await start(
+      tester,
+      signedIn: true,
+      handler: withOverrides({
+        '/me': () => ok({..._me, 'role': 'ADMIN'}),
+      }),
+    );
+    await tapTab(tester, 3, settle: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tapTab(tester, 3);
+    expect(find.text('Odamlar'), findsWidgets);
+    await tapTab(tester, 3);
+    expect(find.text('Jurnal'), findsWidgets);
+  }, variant: iphone);
+
+  testWidgets('iPhone: kichik ekran va katta shrift', (tester) async {
+    await tester.runAsync(loadInter);
+    phone(tester, size: const Size(320, 568));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await start(tester, signedIn: true);
+    for (final i in [1, 2, 3]) {
+      await tapTab(tester, i);
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+    }
+    await openFan(tester);
+    expectFanFits(tester, const Size(320, 568));
+  }, variant: iphone);
+
+  testWidgets('iPhone: kamera shisha tugmalar bilan ochiladi va yopiladi', (
+    tester,
+  ) async {
+    CameraPlatform.instance = FakeCamera();
+    phone(tester);
+    await start(tester, signedIn: true);
+    await tester.tap(find.byType(GlassCircleButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kamera'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Rasmga olish'), findsOneWidget);
+    await tester.tap(find.byIcon(CupertinoIcons.bolt_fill));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(CupertinoIcons.bolt_slash_fill), findsOneWidget);
+    await tester.tap(find.byIcon(CupertinoIcons.xmark));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Rasmga olish'), findsNothing);
+  }, variant: iphone);
 }

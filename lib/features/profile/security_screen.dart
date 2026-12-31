@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
@@ -204,7 +205,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     spacing: 10,
     children: [
       Icon(
-        on ? Icons.check_circle : Icons.circle_outlined,
+        on ? AppIcons.checkCircle : AppIcons.circleOutlined,
         size: 20,
         color: on ? context.colors.link : context.colors.inkMuted,
       ),

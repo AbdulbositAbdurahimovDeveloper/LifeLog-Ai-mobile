@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/format.dart';
 import '../../core/ui.dart';
@@ -78,7 +79,7 @@ class MealEditor extends ConsumerWidget {
         ),
       OutlinedButton.icon(
         onPressed: busy ? null : () => _add(context),
-        icon: const Icon(Icons.add),
+        icon: Icon(AppIcons.add),
         label: const Text("Taom qo'shish"),
       ),
       if (busy)
@@ -191,7 +192,7 @@ class _ItemFormState extends State<_ItemForm> {
               (api) => api.removeItem(widget.mealId, widget.item.position),
             );
           },
-          icon: const Icon(Icons.delete_outline),
+          icon: Icon(AppIcons.deleteOutline),
           label: const Text("Taomni o'chirish"),
         ),
     ],

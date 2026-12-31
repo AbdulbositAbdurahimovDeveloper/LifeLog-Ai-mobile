@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
@@ -82,7 +83,7 @@ class _UpdateScreenState extends ConsumerState<_UpdateScreen> {
                 spacing: 12,
                 children: [
                   Icon(
-                    Icons.system_update,
+                    AppIcons.systemUpdate,
                     size: 56,
                     color: context.colors.link,
                   ),

@@ -176,9 +176,9 @@ class _WeekStrip extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: on ? AppColors.accent : context.colors.tile,
-        borderRadius: BorderRadius.circular(14),
+        shape: tileShape,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          customBorder: tileShape,
           onTap: () {
             HapticFeedback.selectionClick();
             onSelect(isoDate(day.date));

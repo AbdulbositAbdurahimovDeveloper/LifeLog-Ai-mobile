@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/open_url.dart';
 import '../../core/ui.dart';
@@ -71,9 +72,7 @@ class UpdatePage extends ConsumerWidget {
                 child: CircularProgressIndicator(),
               ),
               _ => Text(
-                updatesFromLaptop
-                    ? "Tavsifni yuklab bo'lmadi."
-                    : "Tavsifni yuklab bo'lmadi. Uni yuklab olish sahifasida ko'rsa bo'ladi.",
+                updatesFromLaptop ? "Tavsifni yuklab bo'lmadi." : "Tavsifni yuklab bo'lmadi. Uni yuklab olish sahifasida ko'rsa bo'ladi.",
                 style: context.muted,
               ),
             },
@@ -86,7 +85,7 @@ class UpdatePage extends ConsumerWidget {
                     Uri.parse('$releasesUrl/tag/v${u.latest}'),
                   ),
                 ),
-                icon: const Icon(Icons.open_in_new),
+                icon: Icon(AppIcons.openInNew),
                 label: const Text('Yuklab olish sahifasi'),
               ),
           ],

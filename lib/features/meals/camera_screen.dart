@@ -1,6 +1,9 @@
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
+import '../../app/platform.dart';
+import '../../core/glass.dart';
 import '../../core/ui.dart';
 
 /// Ilova ichidagi kamera: rasmga olinadi va shu yerning o'zida davom etiladi.
@@ -109,21 +112,19 @@ class _CameraScreenState extends State<CameraScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                IconButton(
-                  tooltip: 'Yopish',
-                  color: Colors.white,
+                _TopButton(
+                  label: 'Yopish',
+                  icon: AppIcons.close,
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
                 ),
                 if (ready)
-                  IconButton(
-                    tooltip: _flash ? "Chiroqni o'chirish" : 'Chiroqni yoqish',
-                    color: Colors.white,
+                  _TopButton(
+                    label: _flash ? "Chiroqni o'chirish" : 'Chiroqni yoqish',
+                    icon: _flash ? AppIcons.flashAuto : AppIcons.flashOff,
                     onPressed: () {
                       setState(() => _flash = !_flash);
                       _applyFlash(camera);
                     },
-                    icon: Icon(_flash ? Icons.flash_auto : Icons.flash_off),
                   ),
               ],
             ),
@@ -170,4 +171,34 @@ class _CameraScreenState extends State<CameraScreen> {
       ),
     );
   }
+}
+
+class _TopButton extends StatelessWidget {
+  const _TopButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => liquidGlass
+      ? Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: GlassCircleButton(
+            icon: icon,
+            label: label,
+            color: Colors.white,
+            onPressed: onPressed,
+          ),
+        )
+      : IconButton(
+          tooltip: label,
+          color: Colors.white,
+          onPressed: onPressed,
+          icon: Icon(icon),
+        );
 }

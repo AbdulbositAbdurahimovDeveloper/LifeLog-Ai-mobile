@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
+import '../../app/platform.dart';
 import '../../app/theme.dart';
 import '../../app/theme_mode.dart';
 import '../../core/data.dart';
 import '../../core/format.dart';
+import '../../core/glass.dart';
 import '../../core/ui.dart';
 import '../../core/widgets.dart';
 import '../admin/admin_screen.dart';
@@ -86,7 +89,7 @@ class ProfileScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         if (me.isAdmin) ...[
           RowTile(
-            leading: const Icon(Icons.admin_panel_settings_outlined),
+            leading: Icon(AppIcons.adminPanelSettingsOutlined),
             title: 'Admin panel',
             subtitle: 'Foydalanuvchilar, statistika, AI model',
             onTap: () => _open(context, const AdminScreen()),
@@ -138,7 +141,7 @@ class ProfileScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         if (update != null) ...[
           RowTile(
-            leading: const UpdateBadge(child: Icon(Icons.system_update)),
+            leading: UpdateBadge(child: Icon(AppIcons.systemUpdate)),
             title: 'Ilovani yangilash',
             subtitle: update.available
                 ? '${update.latest} versiyasi chiqdi'
@@ -148,7 +151,7 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
         RowTile(
-          leading: const Icon(Icons.lock_outline),
+          leading: Icon(AppIcons.lockOutline),
           title: 'Xavfsizlik',
           subtitle: 'Email, parol, qurilmalar',
           onTap: () => _open(context, const SecurityScreen()),
@@ -157,7 +160,7 @@ class ProfileScreen extends ConsumerWidget {
         TextButton.icon(
           style: TextButton.styleFrom(foregroundColor: context.colors.danger),
           onPressed: () => _logout(context, ref),
-          icon: const Icon(Icons.logout),
+          icon: Icon(AppIcons.logout),
           label: const Text('Chiqish'),
         ),
       ],
@@ -172,20 +175,28 @@ class _Body extends ConsumerWidget {
 
   Future<void> _pickTime(BuildContext context, WidgetRef ref) async {
     final parts = (profile.reminderTime ?? '20:30').split(':');
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-        hour: int.parse(parts[0]),
-        minute: int.parse(parts[1]),
-      ),
-      helpText: 'Eslatma vaqti',
-      cancelText: 'Bekor qilish',
-      confirmText: 'Tanlash',
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
+    final initial = TimeOfDay(
+      hour: int.parse(parts[0]),
+      minute: int.parse(parts[1]),
     );
+    final time = liquidGlass
+        ? await showSheet<TimeOfDay>(
+            context,
+            title: 'Eslatma vaqti',
+            child: _TimeForm(initial),
+          )
+        : await showTimePicker(
+            context: context,
+            initialTime: initial,
+            helpText: 'Eslatma vaqti',
+            cancelText: 'Bekor qilish',
+            confirmText: 'Tanlash',
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(alwaysUse24HourFormat: true),
+              child: child!,
+            ),
+          );
     if (time == null || !context.mounted) return;
     final hh = time.hour.toString().padLeft(2, '0');
     final mm = time.minute.toString().padLeft(2, '0');
@@ -337,10 +348,9 @@ class _Body extends ConsumerWidget {
         Section(
           title: 'Eslatma',
           children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Kunlik eslatma'),
-              subtitle: const Text('Telegram botda keladi'),
+            SwitchRow(
+              title: 'Kunlik eslatma',
+              subtitle: 'Telegram botda keladi',
               value: p.reminderEnabled,
               onChanged: (on) => runSafely(
                 context,
@@ -358,4 +368,30 @@ class _Body extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _TimeForm extends StatefulWidget {
+  const _TimeForm(this.initial);
+
+  final TimeOfDay initial;
+
+  @override
+  State<_TimeForm> createState() => _TimeFormState();
+}
+
+class _TimeFormState extends State<_TimeForm> {
+  late TimeOfDay _time = widget.initial;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 14,
+    children: [
+      GlassTimeWheel(initial: widget.initial, onChanged: (t) => _time = t),
+      PrimaryButton(
+        label: 'Tanlash',
+        onPressed: () => Navigator.pop(context, _time),
+      ),
+    ],
+  );
 }

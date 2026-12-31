@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/api_error.dart';
 import '../../core/data.dart';
@@ -98,7 +99,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
         else if (meal == null)
           const Padding(
             padding: EdgeInsets.all(48),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: CircularProgressIndicator.adaptive()),
           )
         else ...[
           if (_photos.isNotEmpty) ...[
@@ -117,7 +118,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                           semanticLabel: 'Ovqat rasmi',
                           errorBuilder: (_, _, _) => ColoredBox(
                             color: context.colors.tile,
-                            child: const Icon(Icons.broken_image_outlined),
+                            child: Icon(AppIcons.brokenImageOutlined),
                           ),
                         ),
                       ),

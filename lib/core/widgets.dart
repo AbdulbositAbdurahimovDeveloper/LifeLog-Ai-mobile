@@ -1,6 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/platform.dart';
 import '../app/theme.dart';
+import 'glass.dart';
 
 /// Hamma ekranning foni: uchta yumshoq yorug'lik, ustida [child].
 class AppBackground extends StatelessWidget {
@@ -19,7 +22,7 @@ class AppBackground extends StatelessWidget {
             colors: [color, color.withValues(alpha: 0)],
           ),
         );
-    return Scaffold(
+    final page = Scaffold(
       body: DecoratedBox(
         decoration: orb(const Alignment(-.76, -.84), .9, c.orbs[0]),
         child: DecoratedBox(
@@ -30,6 +33,11 @@ class AppBackground extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (!liquidGlass) return page;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarStyle(context),
+      child: page,
     );
   }
 }
@@ -49,6 +57,21 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    if (liquidGlass) {
+      return Container(
+        width: double.infinity,
+        padding: padding,
+        // Soyasiz: superellips soyasining blur'i aylantirishni sekinlatadi
+        decoration: ShapeDecoration(
+          color: c.card,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(28),
+            side: BorderSide(color: c.border),
+          ),
+        ),
+        child: Material(type: MaterialType.transparency, child: child),
+      );
+    }
     return Container(
       width: double.infinity,
       padding: padding,

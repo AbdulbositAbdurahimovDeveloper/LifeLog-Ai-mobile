@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../core/api_client.dart';
 import '../../core/data.dart';
 import '../../core/format.dart';
@@ -88,8 +89,8 @@ class _ChoiceForm extends ConsumerWidget {
           chevron: false,
           leading: Icon(
             entry.key == value
-                ? Icons.radio_button_checked
-                : Icons.radio_button_off,
+                ? AppIcons.radioButtonChecked
+                : AppIcons.radioButtonOff,
           ),
           onTap: () async {
             final ok = await runSafely(

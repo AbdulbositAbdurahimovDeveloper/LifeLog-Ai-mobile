@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../core/data.dart';
@@ -103,9 +104,9 @@ class _UsersTabState extends ConsumerState<UsersTab> {
           key: const ValueKey('Qidirish'),
           controller: _search,
           textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Ism, email, username, Telegram id',
-            prefixIcon: Icon(Icons.search),
+            prefixIcon: Icon(AppIcons.search),
           ),
           onChanged: (_) {
             _debounce?.cancel();

@@ -1,10 +1,17 @@
+import 'dart:math';
+
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActivityIndicator, CupertinoSliverRefreshControl;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/icons.dart';
+import '../app/platform.dart';
 import '../app/theme.dart';
 import 'api_error.dart';
 import 'data.dart';
+import 'glass.dart';
 import 'widgets.dart';
 
 extension UiContext on BuildContext {
@@ -37,35 +44,40 @@ Future<T?> showSheet<T>(
   BuildContext context, {
   required String title,
   required Widget child,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  builder: (context) => Padding(
-    // Klaviatura yoki telefonning pastki tugmalari: qaysi biri ochiq bo'lsa
-    padding: EdgeInsets.only(
-      bottom:
-          MediaQuery.viewInsetsOf(context).bottom +
-          MediaQuery.paddingOf(context).bottom,
-    ),
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: context.text.titleLarge),
-          ),
-          child,
-        ],
+}) {
+  Widget body(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 14,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(title, style: context.text.titleLarge),
+      ),
+      child,
+    ],
+  );
+
+  if (liquidGlass) return showGlassSheet<T>(context, body);
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (context) => Padding(
+      // Klaviatura yoki telefonning pastki tugmalari: qaysi biri ochiq bo'lsa
+      padding: EdgeInsets.only(
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: body(context),
       ),
     ),
-  ),
-);
+  );
+}
 
 Future<bool> confirmDialog(
   BuildContext context, {
@@ -73,28 +85,38 @@ Future<bool> confirmDialog(
   required String message,
   required String action,
   bool danger = false,
-}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Bekor qilish'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: danger
-                ? TextButton.styleFrom(foregroundColor: context.colors.danger)
-                : null,
-            child: Text(action),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+}) async {
+  if (liquidGlass) {
+    return showGlassConfirm(
+      context,
+      title: title,
+      message: message,
+      action: action,
+      danger: danger,
+    );
+  }
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Bekor qilish'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: danger
+                  ? TextButton.styleFrom(foregroundColor: context.colors.danger)
+                  : null,
+              child: Text(action),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
 
 /// Ekran qolipi: fon, sarlavha, o'rtada cheklangan kenglik, ixtiyoriy
 /// tortib yangilash. [bottom] pastda qotib turadi (bosh barmoq yetadigan joy).
@@ -123,6 +145,20 @@ class AppPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.canPop(context);
+    final content = [
+      if (title != null || canPop) _header(context, canPop),
+      ...children,
+    ];
+    if (liquidGlass) {
+      return _GlassPage(
+        title: title,
+        canPop: canPop,
+        onRefresh: onRefresh,
+        bottom: bottom,
+        controller: controller,
+        children: content,
+      );
+    }
     Widget list = ListView(
       controller: controller,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -132,55 +168,7 @@ class AppPage extends StatelessWidget {
         16,
         24 + (bottom == null ? MediaQuery.paddingOf(context).bottom : 0),
       ),
-      children: [
-        if (title != null || canPop)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (canPop)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: IconButton(
-                      tooltip: 'Orqaga',
-                      onPressed: () => Navigator.maybePop(context),
-                      icon: const Icon(Icons.arrow_back),
-                    ),
-                  ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      if (eyebrow != null)
-                        Text(
-                          eyebrow!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.muted,
-                        ),
-                      if (title != null)
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            title!,
-                            style: canPop
-                                ? context.text.titleLarge
-                                : context.text.headlineLarge,
-                          ),
-                        ),
-                      if (subtitle != null)
-                        Text(subtitle!, style: context.muted),
-                    ],
-                  ),
-                ),
-                ...actions,
-              ],
-            ),
-          ),
-        ...children,
-      ],
+      children: [...content],
     );
     if (onRefresh != null) {
       list = RefreshIndicator(
@@ -212,6 +200,175 @@ class AppPage extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, bool canPop) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (canPop && !liquidGlass)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: IconButton(
+              tooltip: 'Orqaga',
+              onPressed: () => Navigator.maybePop(context),
+              icon: Icon(AppIcons.arrowBack),
+            ),
+          ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              if (eyebrow != null)
+                Text(
+                  eyebrow!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.muted,
+                ),
+              if (title != null)
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title!,
+                    style: canPop && !liquidGlass
+                        ? context.text.titleLarge
+                        : context.text.headlineLarge,
+                  ),
+                ),
+              if (subtitle != null) Text(subtitle!, style: context.muted),
+            ],
+          ),
+        ),
+        ...actions,
+      ],
+    ),
+  );
+}
+
+/// iPhone sahifasi: kontent shisha panel ostidan o'tadi, tortib yangilash
+/// Apple uslubida.
+class _GlassPage extends StatefulWidget {
+  const _GlassPage({
+    required this.title,
+    required this.canPop,
+    required this.onRefresh,
+    required this.bottom,
+    required this.controller,
+    required this.children,
+  });
+
+  final String? title;
+  final bool canPop;
+  final Future<void> Function()? onRefresh;
+  final Widget? bottom;
+  final ScrollController? controller;
+  final List<Widget> children;
+
+  @override
+  State<_GlassPage> createState() => _GlassPageState();
+}
+
+class _GlassPageState extends State<_GlassPage> {
+  final _offset = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _offset.dispose();
+    super.dispose();
+  }
+
+  bool _scrolled(ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+      _offset.value = n.metrics.pixels;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    final bottom = widget.bottom;
+    final side = max(16.0, (MediaQuery.sizeOf(context).width - 640) / 2 + 16);
+    return AppBackground(
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _scrolled,
+                  child: CustomScrollView(
+                    controller: widget.controller,
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    slivers: [
+                      if (widget.onRefresh != null)
+                        CupertinoSliverRefreshControl(
+                          onRefresh: widget.onRefresh,
+                          // Aylana kamera o'yig'i ostida qolmasin
+                          builder: (context, mode, pulled, trigger, extent) =>
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned(
+                                    top: padding.top,
+                                    left: 0,
+                                    right: 0,
+                                    height: pulled,
+                                    child: Center(
+                                      child: Opacity(
+                                        opacity: (pulled / trigger).clamp(0, 1),
+                                        child: const CupertinoActivityIndicator(
+                                          radius: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                        ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          side,
+                          padding.top +
+                              (widget.canPop ? GlassPageBar.height : 0) +
+                              8,
+                          side,
+                          24 + (bottom == null ? padding.bottom : 0),
+                        ),
+                        sliver: SliverList.list(children: widget.children),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (bottom != null)
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(side, 8, side, 12),
+                    child: bottom,
+                  ),
+                ),
+            ],
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: GlassPageBar(
+              offset: _offset,
+              title: widget.title,
+              canPop: widget.canPop,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -260,7 +417,9 @@ class Loaded<T> extends ConsumerWidget {
             child: GlassCard(
               child: SizedBox(
                 height: skeleton,
-                child: const Center(child: CircularProgressIndicator()),
+                child: const Center(
+                  child: CircularProgressIndicator.adaptive(),
+                ),
               ),
             ),
           ),
@@ -303,6 +462,11 @@ class Section extends StatelessWidget {
   );
 }
 
+/// Qator va kunlar burchagi: iPhone'da Apple'niki kabi silliq egri.
+ShapeBorder get tileShape => liquidGlass
+    ? RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(20))
+    : RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+
 /// Bosiladigan qator: sarlavha, izoh, o'ngda qiymat.
 class RowTile extends StatelessWidget {
   const RowTile({
@@ -325,9 +489,9 @@ class RowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: context.colors.tile,
-    borderRadius: BorderRadius.circular(14),
+    shape: tileShape,
     child: InkWell(
-      borderRadius: BorderRadius.circular(14),
+      customBorder: tileShape,
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
@@ -361,7 +525,7 @@ class RowTile extends StatelessWidget {
                     ),
                   ),
                 if (chevron ?? onTap != null)
-                  Icon(Icons.chevron_right, color: context.colors.inkMuted),
+                  Icon(AppIcons.chevronRight, color: context.colors.inkMuted),
               ],
             ),
           ),
@@ -369,6 +533,47 @@ class RowTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Yoqib-o'chiriladigan qator.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title, subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => liquidGlass
+      ? Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(title, style: context.text.titleMedium),
+                  Text(subtitle, style: context.muted),
+                ],
+              ),
+            ),
+            GlassToggleSwitch(value: value, onChanged: onChanged, label: title),
+          ],
+        )
+      : SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(title),
+          subtitle: Text(subtitle),
+          value: value,
+          onChanged: onChanged,
+        );
 }
 
 /// Bittasi tanlanadigan yirik "chip"lar.
@@ -452,6 +657,14 @@ class NumberStepper extends StatelessWidget {
     onChanged?.call();
   }
 
+  static ButtonStyle? _stepStyle(BuildContext context) => liquidGlass
+      ? IconButton.styleFrom(
+          backgroundColor: context.colors.tile,
+          foregroundColor: context.colors.ink,
+          fixedSize: const Size.square(48),
+        )
+      : null;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,9 +675,10 @@ class NumberStepper extends StatelessWidget {
         spacing: 8,
         children: [
           IconButton.filledTonal(
+            style: _stepStyle(context),
             tooltip: '$label: kamaytirish',
             onPressed: () => _move(-step),
-            icon: const Icon(Icons.remove),
+            icon: Icon(AppIcons.remove),
           ),
           Expanded(
             child: TextField(
@@ -484,9 +698,10 @@ class NumberStepper extends StatelessWidget {
             ),
           ),
           IconButton.filledTonal(
+            style: _stepStyle(context),
             tooltip: "$label: ko'paytirish",
             onPressed: () => _move(step),
-            icon: const Icon(Icons.add),
+            icon: Icon(AppIcons.add),
           ),
         ],
       ),

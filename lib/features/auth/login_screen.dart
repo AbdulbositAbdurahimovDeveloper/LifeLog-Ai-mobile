@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/api_error.dart';
 import '../../core/widgets.dart';
@@ -260,8 +261,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             onPressed: () => setState(() => _showPassword = !_showPassword),
             icon: Icon(
               _showPassword
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
+                  ? AppIcons.visibilityOffOutlined
+                  : AppIcons.visibilityOutlined,
               color: context.colors.inkMuted,
             ),
           ),

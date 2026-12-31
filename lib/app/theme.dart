@@ -1,4 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoTextThemeData, NoDefaultCupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
+
+import 'platform.dart';
 
 /// Ranglar webdagi DESIGN.md ("Klinika") dan. Vidjetlarda faqat shular ishlatiladi.
 class AppColors extends ThemeExtension<AppColors> {
@@ -91,6 +95,21 @@ ThemeData appTheme(Brightness brightness) {
   return ThemeData(
     brightness: brightness,
     fontFamily: 'Inter',
+    // iPhone'da to'lqin yo'q: bosilgan joy shunchaki to'qlashadi
+    splashFactory: liquidGlass ? NoSplash.splashFactory : null,
+    highlightColor: liquidGlass ? c.ink.withValues(alpha: .08) : null,
+    // Shisha dialog va panel yozuvlari ham ilova shriftida
+    cupertinoOverrideTheme: liquidGlass
+        ? NoDefaultCupertinoThemeData(
+            textTheme: CupertinoTextThemeData(
+              textStyle: style(
+                17,
+                FontWeight.w400,
+                1.3,
+              ).copyWith(fontFamily: 'Inter'),
+            ),
+          )
+        : null,
     scaffoldBackgroundColor: c.bg,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.accent,
@@ -150,6 +169,11 @@ ThemeData appTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
+      shape: liquidGlass
+          ? const RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.all(Radius.circular(22)),
+            )
+          : null,
       backgroundColor: brightness == Brightness.light
           ? const Color(0xFF0B4F5C)
           : const Color(0xFF17424C),

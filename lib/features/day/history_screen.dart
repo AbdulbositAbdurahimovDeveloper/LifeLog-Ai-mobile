@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/charts.dart';
 import '../../core/data.dart';
@@ -76,7 +77,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     tooltip: 'Oldingi hafta',
                     onPressed: () =>
                         _show(DateTime(first.year, first.month, first.day - 1)),
-                    icon: const Icon(Icons.chevron_left),
+                    icon: Icon(AppIcons.chevronLeft),
                   ),
                   Expanded(
                     child: Text(
@@ -97,7 +98,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                             );
                             _show(next.isBefore(today) ? next : null);
                           },
-                    icon: const Icon(Icons.chevron_right),
+                    icon: Icon(AppIcons.chevronRight),
                   ),
                 ],
               ),

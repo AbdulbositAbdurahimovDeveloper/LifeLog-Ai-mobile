@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
 import '../../app/theme.dart';
 import '../../core/api_error.dart';
 import '../../core/data.dart';
@@ -261,9 +262,9 @@ class _MealFlowScreenState extends ConsumerState<MealFlowScreen> {
                         height: 220,
                         width: _photos.length == 1 ? 300 : 190,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox(
+                        errorBuilder: (_, _, _) => SizedBox(
                           width: 190,
-                          child: Icon(Icons.image_not_supported_outlined),
+                          child: Icon(AppIcons.imageNotSupportedOutlined),
                         ),
                       ),
                     ),
@@ -277,7 +278,7 @@ class _MealFlowScreenState extends ConsumerState<MealFlowScreen> {
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => setState(() => _photos.remove(photo)),
-                        icon: const Icon(Icons.close),
+                        icon: Icon(AppIcons.close),
                       ),
                     ),
                   ],
@@ -291,7 +292,7 @@ class _MealFlowScreenState extends ConsumerState<MealFlowScreen> {
     if (_photos.length < widget.maxPhotos) ...[
       OutlinedButton.icon(
         onPressed: _addPhoto,
-        icon: const Icon(Icons.add_photo_alternate_outlined),
+        icon: Icon(AppIcons.addPhotoAlternateOutlined),
         label: const Text("Rasm qo'shish"),
       ),
       const SizedBox(height: 14),
@@ -367,7 +368,7 @@ class _MealFlowScreenState extends ConsumerState<MealFlowScreen> {
                   suffixIcon: IconButton(
                     tooltip: 'Yuborish',
                     onPressed: _busy ? null : sendText,
-                    icon: const Icon(Icons.send),
+                    icon: Icon(AppIcons.send),
                   ),
                 ),
               ),

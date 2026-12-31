@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/icons.dart';
+import '../../app/platform.dart';
 import '../../app/theme.dart';
 import '../../core/data.dart';
+import '../../core/glass.dart';
 import '../admin/admin_screen.dart';
 import '../auth/auth_controller.dart';
 import '../day/history_screen.dart';
@@ -111,6 +114,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (!didPop) _go(0);
       },
       child: Scaffold(
+        // iPhone'da kontent suzuvchi shisha panel ostidan o'tadi
+        extendBody: liquidGlass,
         body: IndexedStack(
           index: _tab,
           children: [
@@ -141,6 +146,35 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (liquidGlass) {
+      return GlassTabs(
+        selected: selected,
+        onSelect: onSelect,
+        items: [
+          (
+            icon: Icon(AppIcons.todayOutlined),
+            activeIcon: Icon(AppIcons.today),
+            label: 'Bugun',
+          ),
+          (
+            icon: Icon(AppIcons.barChartOutlined),
+            activeIcon: Icon(AppIcons.barChart),
+            label: 'Tarix',
+          ),
+          (
+            icon: Icon(AppIcons.monitorWeightOutlined),
+            activeIcon: Icon(AppIcons.monitorWeight),
+            label: 'Vazn',
+          ),
+          (
+            icon: UpdateBadge(child: Icon(AppIcons.personOutline)),
+            activeIcon: UpdateBadge(child: Icon(AppIcons.person)),
+            label: 'Profil',
+          ),
+        ],
+        action: const AddMealButton(),
+      );
+    }
     final c = context.colors;
     Widget item(int index, IconData icon, IconData active, String label) {
       final on = index == selected;
@@ -186,8 +220,8 @@ class _BottomBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: [
-              item(0, Icons.today_outlined, Icons.today, 'Bugun'),
-              item(1, Icons.bar_chart_outlined, Icons.bar_chart, 'Tarix'),
+              item(0, AppIcons.todayOutlined, AppIcons.today, 'Bugun'),
+              item(1, AppIcons.barChartOutlined, AppIcons.barChart, 'Tarix'),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: IconButton.filled(
@@ -199,16 +233,16 @@ class _BottomBar extends StatelessWidget {
                     foregroundColor: AppColors.onAccent,
                     fixedSize: const Size.square(56),
                   ),
-                  icon: const Icon(Icons.add),
+                  icon: Icon(AppIcons.add),
                 ),
               ),
               item(
                 2,
-                Icons.monitor_weight_outlined,
-                Icons.monitor_weight,
+                AppIcons.monitorWeightOutlined,
+                AppIcons.monitorWeight,
                 'Vazn',
               ),
-              item(3, Icons.person_outline, Icons.person, 'Profil'),
+              item(3, AppIcons.personOutline, AppIcons.person, 'Profil'),
             ],
           ),
         ),
